@@ -69,7 +69,7 @@ export function voteAllGood(code: string): Promise<RoomView> {
   return request(`${roomPath(code)}/me/ballot`, { method: 'PUT', body: JSON.stringify({ allGood: true }) })
 }
 
-/** "합치기 끝냄". 답하지 않은 질문은 "합치지 않기"로 처리된다. */
+/** "합치기 끝냄": 더 옮길 생각이 없다는 뜻이다. 되돌릴 수 없다. */
 export function finishMerge(code: string): Promise<RoomView> {
   return request(`${roomPath(code)}/me/merge-done`, { method: 'POST' })
 }

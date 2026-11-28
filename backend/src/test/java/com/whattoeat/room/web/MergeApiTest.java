@@ -71,13 +71,15 @@ class MergeApiTest {
 			MergingRoom room = mergingRoom("제육 볶음", "김밥", "제육볶음", "Pizza", "pizza");
 
 			String body = api.roomJson(room.code(), room.person(1));
-			assertThat(JsonPath.<List<String>>read(body, "$.room.mergeGroups[*].status")).containsExactly("MERGED",
-					"MERGED");
+			assertThat(JsonPath.<List<String>>read(body, "$.room.mergeGroups[*].kind")).containsExactly("AUTO", "AUTO");
 			List<String> menus = JsonPath.read(body, "$.room.menus[*].name");
 			assertThat(menus).hasSize(3)
 				.contains("김밥")
 				.containsAnyOf("제육 볶음", "제육볶음")
 				.containsAnyOf("Pizza", "pizza");
+			// 정리 기록의 "남은 메뉴"가 메뉴 목록에 남아 있는 바로 그 메뉴다.
+			assertThat(JsonPath.<List<String>>read(body, "$.room.mergeGroups[*].representative.id"))
+				.isSubsetOf(JsonPath.<List<String>>read(body, "$.room.menus[*].id"));
 
 			// 같은 이름을 낸 두 사람 중 한 사람은 메뉴가 남고, 다른 사람은 남은 메뉴로 정리되어 할 일이 없다.
 			List<String> jeyukOwners = List.of(api.roomJson(room.code(), room.person(0)),
@@ -211,10 +213,11 @@ class MergeApiTest {
 		String body = api.roomJson(room.code(), room.person(2));
 
 		Map<String, Object> group = JsonPath.read(body, "$.room.mergeGroups[0]");
-		assertThat(group).containsOnlyKeys("id", "kind", "status", "menus", "targetMenuId", "representative",
-				"answeredCount");
+		assertThat(group).containsOnlyKeys("id", "kind", "menus", "representative");
 		List<Map<String, Object>> menus = JsonPath.read(body, "$.room.mergeGroups[0].menus");
 		assertThat(menus).allSatisfy(menu -> assertThat(menu).containsOnlyKeys("id", "name"));
+		assertThat(JsonPath.<Map<String, Object>>read(body, "$.room.mergeGroups[0].representative"))
+			.containsOnlyKeys("id", "name");
 	}
 
 	/** 각자 메뉴를 하나씩 내서 합치기 단계가 된 방. menus[i]를 낸 사람이 person(i)이고, 첫 번째가 방장이다. */

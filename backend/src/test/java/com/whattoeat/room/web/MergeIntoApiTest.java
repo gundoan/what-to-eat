@@ -61,8 +61,8 @@ class MergeIntoApiTest {
 			String body = api.roomJson(room.code(), room.person(2));
 			assertThat(JsonPath.<List<String>>read(body, "$.room.menus[*].name")).containsExactly("김밥", "제육볶음");
 			assertThat(JsonPath.<String>read(body, "$.room.mergeGroups[0].kind")).isEqualTo("DIRECT");
-			assertThat(JsonPath.<String>read(body, "$.room.mergeGroups[0].status")).isEqualTo("MERGED");
-			assertThat(JsonPath.<String>read(body, "$.room.mergeGroups[0].representative")).isEqualTo("제육볶음");
+			assertThat(JsonPath.<String>read(body, "$.room.mergeGroups[0].representative.id")).isEqualTo(jeyuk);
+			assertThat(JsonPath.<String>read(body, "$.room.mergeGroups[0].representative.name")).isEqualTo("제육볶음");
 			assertThat(JsonPath.<List<String>>read(body, "$.room.mergeGroups[0].menus[*].name"))
 				.containsExactlyInAnyOrder("할매집 제육", "제육볶음");
 			// 메뉴가 남은 사람에게는 묻는 것이 없고, 할 일(합치기 끝냄)이 그대로 남아 있다.
@@ -255,10 +255,11 @@ class MergeIntoApiTest {
 		String body = api.roomJson(room.code(), room.person(2));
 
 		Map<String, Object> group = JsonPath.read(body, "$.room.mergeGroups[0]");
-		assertThat(group).containsOnlyKeys("id", "kind", "status", "menus", "targetMenuId", "representative",
-				"answeredCount");
+		assertThat(group).containsOnlyKeys("id", "kind", "menus", "representative");
 		List<Map<String, Object>> menus = JsonPath.read(body, "$.room.mergeGroups[0].menus");
 		assertThat(menus).allSatisfy(menu -> assertThat(menu).containsOnlyKeys("id", "name"));
+		assertThat(JsonPath.<Map<String, Object>>read(body, "$.room.mergeGroups[0].representative"))
+			.containsOnlyKeys("id", "name");
 	}
 
 	private String menuIdOf(MergingRoom room, int person) throws Exception {

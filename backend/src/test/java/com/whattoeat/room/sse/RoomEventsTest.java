@@ -182,7 +182,7 @@ class RoomEventsTest {
 			send("PUT", "/api/rooms/" + code + "/me/proposal", hostCookie, "{\"menuName\": \"제육볶음\"}");
 
 			String result = nextEventWithStatus(guestEvents, "MERGING");
-			assertThat(JsonPath.<String>read(result, "$.room.mergeGroups[0].status")).isEqualTo("MERGED");
+			assertThat(JsonPath.<String>read(result, "$.room.mergeGroups[0].kind")).isEqualTo("AUTO");
 			assertThat(JsonPath.<List<Object>>read(result, "$.room.menus")).hasSize(2);
 			// 남는 메뉴로 뽑혔으면 내 메뉴가 남고, 아니면 남은 메뉴로 정리됐다는 것을 받는다(남는 메뉴는 무작위).
 			String myMenuId = JsonPath.read(result, "$.me.menuId");
@@ -220,7 +220,8 @@ class RoomEventsTest {
 
 			String received = guestEvents.nextEventData(RoomEventBroadcaster.ROOM_EVENT, WAIT);
 			assertThat(JsonPath.<String>read(received, "$.room.mergeGroups[0].kind")).isEqualTo("DIRECT");
-			assertThat(JsonPath.<String>read(received, "$.room.mergeGroups[0].representative")).isEqualTo("제육볶음");
+			assertThat(JsonPath.<String>read(received, "$.room.mergeGroups[0].representative.id"))
+				.isEqualTo(guestMenuId);
 			assertThat(JsonPath.<List<String>>read(received, "$.room.menus[*].name")).containsExactly("제육볶음");
 			// 내 메뉴는 그대로 남아 있고, 나에게 묻는 것은 없다.
 			assertThat(JsonPath.<String>read(received, "$.me.menuId")).isEqualTo(guestMenuId);

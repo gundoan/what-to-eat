@@ -22,6 +22,7 @@ import com.whattoeat.room.domain.Menu;
 import com.whattoeat.room.domain.MenuRepository;
 import com.whattoeat.room.domain.MergeGroup;
 import com.whattoeat.room.domain.MergeGroupRepository;
+import com.whattoeat.room.domain.MergeGroupStatus;
 import com.whattoeat.room.domain.MergeRules;
 import com.whattoeat.room.domain.Participant;
 import com.whattoeat.room.domain.ParticipantRepository;
@@ -183,8 +184,8 @@ class RoomStateAssembler {
 	}
 
 	/**
-	 * 그룹 안의 메뉴는 목록과 같은 가나다순으로, 그룹끼리는 첫 메뉴의 가나다순으로 놓는다.
-	 * 그룹이 만들어진 순서는 드러내지 않는다.
+	 * 정리 기록 안의 메뉴는 목록과 같은 가나다순으로, 기록끼리는 첫 메뉴의 가나다순으로 놓는다.
+	 * 정리한 순서는 드러내지 않는다(순서로 누가 언제 옮겼는지 짐작할 수 있어서다).
 	 */
 	private static List<MergeGroupItem> groupItems(List<MergeGroup> groups, List<Menu> sortedMenus) {
 		Map<Long, Integer> displayOrder = new HashMap<>();
@@ -196,17 +197,12 @@ class RoomStateAssembler {
 		record SortedGroup(MergeGroup group, List<Menu> menus) {
 		}
 		return groups.stream()
+			// 예전에 "합칠까요?"라고 묻던 때의 기록 중 합쳐지지 않은 것은 보여줄 것이 없다(docs/decisions.md 60번).
+			.filter(group -> group.getStatus() == MergeGroupStatus.MERGED)
 			.map(group -> new SortedGroup(group, group.getMenus().stream().sorted(inDisplayOrder).toList()))
 			.sorted(Comparator.comparing(sorted -> displayOrder.get(sorted.menus().getFirst().getId())))
-			.map(sorted -> {
-				MergeGroup group = sorted.group();
-				Menu target = group.getTarget();
-				Menu representative = group.getRepresentative();
-				return new MergeGroupItem(group.getPublicId(), group.getKind(), group.getStatus(),
-						sorted.menus().stream().map(RoomStateAssembler::item).toList(),
-						target == null ? null : target.getPublicId(),
-						representative == null ? null : representative.getName(), group.getAnsweredCount());
-			})
+			.map(sorted -> new MergeGroupItem(sorted.group().getPublicId(), sorted.group().getKind(),
+					items(sorted.menus()), item(sorted.group().getRepresentative())))
 			.toList();
 	}
 

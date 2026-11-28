@@ -187,10 +187,8 @@ public class RoomPhaseService {
 				room.finishProposal(Menu.remaining(menus), now);
 				startPickIfNeeded(room, now);
 			}
-			case MERGING -> {
-				mergePhase.close(room, now);
-				room.finishMerging(Menu.remaining(menuRepository.findSortedByRoom(room)), now);
-			}
+			// "이 메뉴로 하기"는 누를 때마다 바로 정리되므로, 여기서는 남은 메뉴 수로 다음 단계만 정한다.
+			case MERGING -> room.finishMerging(Menu.remaining(menuRepository.findSortedByRoom(room)), now);
 			case VOTING -> {
 				List<Menu> candidates = Menu.remaining(menuRepository.findSortedByRoom(room));
 				List<Ballot> ballots = ballotRepository.findWithVotesByRoomAndVoteRound(room, Ballot.FIRST_ROUND);

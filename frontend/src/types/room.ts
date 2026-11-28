@@ -15,24 +15,17 @@ export type MenuItem = {
   name: string
 }
 
-/** PENDING: 답을 기다리는 중, MERGED: 합쳐짐, NOT_MERGED: 합치지 않음 */
-export type MergeGroupStatus = 'PENDING' | 'MERGED' | 'NOT_MERGED'
-
-/** AUTO: 이름이 같아서 자동으로 묶은 그룹, DIRECT: 참여자가 직접 보낸 합치기 요청 */
+/** AUTO: 이름이 같아서 정리함, DIRECT: 누군가 "이 메뉴로 하기"를 함 */
 export type MergeGroupKind = 'AUTO' | 'DIRECT'
 
-/** 합치기 그룹: "이 메뉴들을 합칠까요?"라는 질문 하나. 누가 어떻게 답했는지는 없고, 답한 사람 수만 있다. */
+/** 메뉴 정리 기록 하나: 메뉴 몇 개가 하나로 정리됐다. 누가 정리했는지는 없다. */
 export type MergeGroup = {
   id: string
   kind: MergeGroupKind
-  status: MergeGroupStatus
-  /** 그룹에 든 메뉴(합쳐져 사라진 메뉴 포함), 가나다순 */
+  /** 정리된 메뉴(사라진 메뉴 포함), 가나다순 */
   menus: MenuItem[]
-  /** 직접 요청에서 요청받은 메뉴의 번호. 나머지 하나가 요청한 메뉴다. 자동 그룹이면 null */
-  targetMenuId: string | null
-  /** 합쳐졌을 때 남은 대표 메뉴 이름. 아니면 null */
-  representative: string | null
-  answeredCount: number
+  /** 정리되고 남은 메뉴. DIRECT면 "이 메뉴로 하기"로 고른 메뉴이고, 나머지가 옮긴 메뉴다 */
+  representative: MenuItem
 }
 
 /** 표 하나의 점수. +1(먹고 싶다) 또는 -1(먹기 싫다) */
@@ -87,7 +80,7 @@ export type RoomState = {
   menus: MenuItem[]
   /** 지금 단계(제안, 합치기, 투표, 재투표)를 끝낸 사람 수 */
   doneCount: number
-  /** 합치기 그룹들(합치기 단계부터 생긴다) */
+  /** 메뉴 정리 기록들(제안이 끝날 때부터 생긴다) */
   mergeGroups: MergeGroup[]
   /** 지금 표를 줄 수 있는 메뉴. 투표면 남은 메뉴 전부, 재투표면 동점이었던 메뉴. 투표 중이 아니면 비어 있다 */
   voteCandidates: MenuItem[]

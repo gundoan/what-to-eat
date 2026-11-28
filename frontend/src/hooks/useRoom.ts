@@ -50,13 +50,13 @@ export type RoomActions = {
  * 방 화면의 로직.
  * 1) 링크로 들어오면 참여한다(이미 참여한 브라우저면 같은 참여자로 돌아온다).
  * 2) SSE로 연결해서 방 상태나 내 정보가 바뀔 때마다 화면을 갱신한다.
- * 3) 시작, 제안, "다 좋음", 합치기 답 같은 행동을 서버에 보낸다.
+ * 3) 시작, 제안, "다 좋음", "이 메뉴로 하기" 같은 행동을 서버에 보낸다.
  */
 export function useRoom(code: string) {
   const [screen, setScreen] = useState<RoomScreen>({ phase: 'loading' })
   const [actionError, setActionError] = useState<string | null>(null)
   // 답이 오기 전에 같은 버튼을 또 누르면(빨리 두 번 누르기) 두 번째는 보내지 않는다. 확인창이 없어서 두 번 누르기 쉽고,
-  // 그러면 두 번째 요청이 "이미 요청했어요" 같은 이유로 거절되어 오류처럼 보인다.
+  // 그러면 두 번째 요청이 "이미 투표했습니다" 같은 이유로 거절되어 오류처럼 보인다.
   // 다른 버튼은 막지 않는다. 방장이 "합치기 끝냄"을 누르고 바로 "다음 단계로"를 누르는 것처럼, 이어서 누르는 것은 정상이다.
   const sending = useRef(new Set<keyof RoomActions>())
 
