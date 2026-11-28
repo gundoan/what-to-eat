@@ -164,29 +164,27 @@ class RoomEventsTest {
 	}
 
 	@Test
-	@DisplayName("다른 사람이 마지막으로 답해서 내 그룹의 결과가 나오면, 그 결과와 바뀐 내 정보를 SSE로 받는다")
-	void receivesMergeResultCausedBySomeoneElse() throws Exception {
+	@DisplayName("다른 사람이 마지막으로 제안해서 이름이 같은 메뉴가 하나로 정리되면, 그 결과와 바뀐 내 정보를 SSE로 받는다")
+	void receivesSameNameMergeCausedBySomeoneElse() throws Exception {
 		HttpResponse<String> created = post("/api/rooms", null);
 		String code = codeOf(created.body());
 		String hostCookie = cookieOf(created);
 		String guestCookie = cookieOf(post("/api/rooms/" + code + "/participants", null));
+		String thirdCookie = cookieOf(post("/api/rooms/" + code + "/participants", null));
 		send("POST", "/api/rooms/" + code + "/next-phase", hostCookie, "{\"from\": \"WAITING\"}");
-		send("PUT", "/api/rooms/" + code + "/me/proposal", hostCookie, "{\"menuName\": \"제육볶음\"}");
-		String merging = send("PUT", "/api/rooms/" + code + "/me/proposal", guestCookie,
-				"{\"menuName\": \"제육 볶음\"}").body();
-		String groupId = JsonPath.read(merging, "$.room.mergeGroups[0].id");
+		send("PUT", "/api/rooms/" + code + "/me/proposal", guestCookie, "{\"menuName\": \"제육 볶음\"}");
+		send("PUT", "/api/rooms/" + code + "/me/proposal", thirdCookie, "{\"menuName\": \"김밥\"}");
 
 		try (SseTestConnection guestEvents = connect(code, guestCookie)) {
 			guestEvents.nextEventData(RoomEventBroadcaster.ROOM_EVENT, WAIT);
-			send("PUT", "/api/rooms/" + code + "/me/merge-answers/" + groupId, guestCookie, "{\"agree\": true}");
-			guestEvents.nextEventData(RoomEventBroadcaster.ROOM_EVENT, WAIT); // 내 답이 반영된 상태
 
-			send("PUT", "/api/rooms/" + code + "/me/merge-answers/" + groupId, hostCookie, "{\"agree\": true}");
+			// 방장이 마지막으로 내서 모두 끝냈으므로 합치기 단계가 되고, 이름이 같은 두 메뉴는 바로 하나로 정리된다.
+			send("PUT", "/api/rooms/" + code + "/me/proposal", hostCookie, "{\"menuName\": \"제육볶음\"}");
 
-			String result = guestEvents.nextEventData(RoomEventBroadcaster.ROOM_EVENT, WAIT);
+			String result = nextEventWithStatus(guestEvents, "MERGING");
 			assertThat(JsonPath.<String>read(result, "$.room.mergeGroups[0].status")).isEqualTo("MERGED");
-			assertThat(JsonPath.<List<Object>>read(result, "$.room.menus")).hasSize(1);
-			// 대표로 뽑혔으면 내 메뉴가 남고, 아니면 대표 메뉴에 합쳐졌다는 것을 받는다(대표는 무작위).
+			assertThat(JsonPath.<List<Object>>read(result, "$.room.menus")).hasSize(2);
+			// 남는 메뉴로 뽑혔으면 내 메뉴가 남고, 아니면 남은 메뉴로 정리됐다는 것을 받는다(남는 메뉴는 무작위).
 			String myMenuId = JsonPath.read(result, "$.me.menuId");
 			String mergedInto = JsonPath.read(result, "$.me.mergedInto");
 			if (myMenuId == null) {
@@ -194,7 +192,7 @@ class RoomEventsTest {
 				assertThat(JsonPath.<Boolean>read(result, "$.me.done")).isTrue();
 			}
 			else {
-				assertThat(myMenuId).isEqualTo(JsonPath.read(result, "$.room.menus[0].id"));
+				assertThat(JsonPath.<List<String>>read(result, "$.room.menus[*].id")).contains(myMenuId);
 				assertThat(mergedInto).isNull();
 			}
 		}

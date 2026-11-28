@@ -34,13 +34,17 @@ class MergePhase {
 		this.random = random;
 	}
 
-	/** 열릴 때: 같은 메뉴로 보이는 것끼리 자동 그룹을 만든다. 그룹에 든 제안자들은 "합칠까요?" 질문을 받는다. */
-	void open(Room room, Instant now) {
-		List<Menu> menus = menuRepository.findSortedByRoom(room);
+	/**
+	 * 제안이 끝날 때: 이름이 같은 메뉴(띄어쓰기와 대소문자 무시)끼리 묻지 않고 바로 하나로 정리한다.
+	 * 정리하고 남은 메뉴 수로 다음 단계가 정해진다(2개 이상이면 합치기 단계, 1개면 바로 결정).
+	 *
+	 * @param menus 방의 메뉴들. 정리된 메뉴는 이 목록 안에서 바로 대표 메뉴를 가리키게 된다
+	 */
+	void mergeSameNames(Room room, List<Menu> menus, Instant now) {
 		List<String> names = menus.stream().map(Menu::getName).toList();
 		for (List<Integer> positions : grouper.group(names)) {
-			List<Menu> similar = positions.stream().map(menus::get).toList();
-			mergeGroupRepository.save(MergeGroup.auto(room, similar, now));
+			List<Menu> same = positions.stream().map(menus::get).toList();
+			mergeGroupRepository.save(MergeGroup.sameMenus(room, same, random, now));
 		}
 	}
 

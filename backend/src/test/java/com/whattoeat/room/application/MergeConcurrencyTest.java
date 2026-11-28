@@ -13,7 +13,6 @@ import com.whattoeat.IntegrationTest;
 import com.whattoeat.common.error.BusinessException;
 import com.whattoeat.common.error.ErrorCode;
 import com.whattoeat.room.application.RoomResults.CreatedRoom;
-import com.whattoeat.room.domain.MergeGroupStatus;
 import com.whattoeat.room.domain.PhaseDurations;
 import com.whattoeat.room.domain.Room;
 import com.whattoeat.room.domain.RoomStatus;
@@ -35,31 +34,6 @@ class MergeConcurrencyTest {
 
 	@Autowired
 	MergeService mergeService;
-
-	@Test
-	@DisplayName("그룹의 20명이 동시에 동의해도 결과가 바로 한 번 나와서, 대표 메뉴 하나만 남는다")
-	void everyoneAgreeingAtOnceMergesExactlyOnce() throws Exception {
-		MergingRoom room = mergingRoom(20, i -> "제육볶음");
-		String groupId = state(room).mergeGroups().getFirst().id();
-
-		List<Callable<Void>> answers = new ArrayList<>();
-		for (String token : room.tokens()) {
-			answers.add(() -> {
-				mergeService.answer(room.code(), token, groupId, true);
-				return null;
-			});
-		}
-		runAllAtOnce(answers); // 하나라도 실패하면 예외로 테스트가 실패한다
-
-		RoomState state = state(room);
-		assertThat(state.mergeGroups().getFirst().status()).isEqualTo(MergeGroupStatus.MERGED);
-		assertThat(state.menus()).hasSize(1);
-		long mergedOwners = room.tokens()
-			.stream()
-			.filter(token -> roomService.getRoom(room.code(), token).me().mergedInto() != null)
-			.count();
-		assertThat(mergedOwners).isEqualTo(19);
-	}
 
 	@Test
 	@DisplayName("50명이 동시에 합치기 끝냄을 눌러도 모두 성공하고, 투표 단계로 정확히 한 번 넘어간다")

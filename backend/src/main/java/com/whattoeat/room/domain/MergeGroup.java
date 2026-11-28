@@ -112,6 +112,19 @@ public class MergeGroup {
 	}
 
 	/**
+	 * 이름이 같은 메뉴들(띄어쓰기와 대소문자만 다름)을 묻지 않고 바로 하나로 정리한다. 남는 메뉴는 서버가 무작위로 뽑는다.
+	 * 이름이 같으면 따로 남겨 봐야 투표지에 같은 이름이 둘 생겨 표만 갈리므로, 물어볼 이유가 없다.
+	 *
+	 * @param random 남길 메뉴를 뽑을 난수. 서버가 뽑아야 화면(클라이언트)에서 결과를 조작할 수 없다
+	 */
+	public static MergeGroup sameMenus(Room room, List<Menu> menus, RandomGenerator random, Instant now) {
+		MergeGroup group = auto(room, menus, now);
+		menus.forEach(menu -> group.answer(menu, true, now));
+		group.resolve(random, now);
+		return group;
+	}
+
+	/**
 	 * 직접 합치기 요청. 요청한 사람은 요청하면서 이미 "합치기"에 동의한 것이라, 요청받은 사람의 답만 기다린다.
 	 * 요청을 보낼 수 있는지는 {@link MergeRequestRules}로 먼저 확인해야 한다.
 	 */

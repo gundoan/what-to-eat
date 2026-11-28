@@ -4,14 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.notNullValue;
-import static org.hamcrest.Matchers.nullValue;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -25,7 +22,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @IntegrationTest
@@ -58,7 +54,7 @@ class MergeApiTest {
 		}
 
 		@Test
-		@DisplayName("이름이 같은 메뉴가 없어도 합치기 단계는 열린다 (직접 합치기는 그룹과 상관없이 할 수 있으므로)")
+		@DisplayName("이름이 같은 메뉴가 없어도 합치기 단계는 열린다 (다른 메뉴로 옮기는 건 이름과 상관없이 할 수 있으므로)")
 		void opensEvenWithoutGroups() throws Exception {
 			MergingRoom room = mergingRoom("김밥", "라면");
 
@@ -66,145 +62,51 @@ class MergeApiTest {
 				.andExpect(jsonPath("$.room.status").value("MERGING"))
 				.andExpect(jsonPath("$.room.mergeGroups", empty()))
 				.andExpect(jsonPath("$.room.doneCount").value(0))
-				.andExpect(jsonPath("$.me.pendingGroupId", nullValue()))
 				.andExpect(jsonPath("$.me.done").value(false));
 		}
 
 		@Test
-		@DisplayName("띄어쓰기와 대소문자만 다른 메뉴끼리 그룹이 생기고, 그룹에 든 사람에게만 질문이 간다")
-		void groupsSameNamesAndAsksOnlyMembers() throws Exception {
+		@DisplayName("띄어쓰기와 대소문자만 다른 메뉴는 묻지 않고 바로 하나로 정리되고, 그중 하나만 남는다")
+		void mergesSameNamesWithoutAsking() throws Exception {
 			MergingRoom room = mergingRoom("제육 볶음", "김밥", "제육볶음", "Pizza", "pizza");
 
 			String body = api.roomJson(room.code(), room.person(1));
-			List<List<String>> groupMenus = new ArrayList<>();
-			for (int i = 0; i < JsonPath.<List<Object>>read(body, "$.room.mergeGroups").size(); i++) {
-				groupMenus.add(JsonPath.read(body, "$.room.mergeGroups[" + i + "].menus[*].name"));
-			}
-			assertThat(groupMenus).hasSize(2)
-				.anySatisfy(names -> assertThat(names).containsExactlyInAnyOrder("제육 볶음", "제육볶음"))
-				.anySatisfy(names -> assertThat(names).containsExactlyInAnyOrder("Pizza", "pizza"));
-			assertThat(JsonPath.<List<String>>read(body, "$.room.mergeGroups[*].status")).containsOnly("PENDING");
+			assertThat(JsonPath.<List<String>>read(body, "$.room.mergeGroups[*].status")).containsExactly("MERGED",
+					"MERGED");
+			List<String> menus = JsonPath.read(body, "$.room.menus[*].name");
+			assertThat(menus).hasSize(3)
+				.contains("김밥")
+				.containsAnyOf("제육 볶음", "제육볶음")
+				.containsAnyOf("Pizza", "pizza");
 
-			String jeyukGroup = pendingGroupOf(room, 0);
-			String pizzaGroup = pendingGroupOf(room, 3);
-			assertThat(pendingGroupOf(room, 2)).isEqualTo(jeyukGroup);
-			assertThat(pendingGroupOf(room, 4)).isEqualTo(pizzaGroup).isNotEqualTo(jeyukGroup);
-			assertThat(pendingGroupOf(room, 1)).as("그룹에 들지 않은 사람에게는 질문이 없다").isNull();
-		}
-
-	}
-
-	@Nested
-	@DisplayName("답하기")
-	class Answer {
-
-		@Test
-		@DisplayName("그룹의 모두가 동의하면 바로 합쳐지고, 동의한 메뉴 중 하나만 대표로 남는다")
-		void mergesWhenEveryoneAgrees() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음", "김밥");
-			String group = pendingGroupOf(room, 0);
-
-			api.answerMerge(room.code(), room.person(0), group, true)
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.me.pendingGroupId", nullValue()))
-				.andExpect(jsonPath("$.room.mergeGroups[0].status").value("PENDING"))
-				.andExpect(jsonPath("$.room.mergeGroups[0].answeredCount").value(1));
-			api.answerMerge(room.code(), room.person(1), group, true).andExpect(status().isOk());
-
-			String body = api.roomJson(room.code(), room.person(2));
-			String representative = JsonPath.read(body, "$.room.mergeGroups[0].representative");
-			assertThat(JsonPath.<String>read(body, "$.room.mergeGroups[0].status")).isEqualTo("MERGED");
-			assertThat(representative).isIn("제육볶음", "제육 볶음");
-			assertThat(JsonPath.<List<String>>read(body, "$.room.menus[*].name"))
-				.containsExactlyInAnyOrder(representative, "김밥");
-
-			// 두 제안자 중 한 사람은 메뉴가 남고, 다른 사람은 메뉴가 대표에 합쳐져 투표만 하면 된다.
-			List<String> owners = List.of(api.roomJson(room.code(), room.person(0)),
-					api.roomJson(room.code(), room.person(1)));
-			assertThat(owners).filteredOn(me -> JsonPath.read(me, "$.me.menuId") != null).hasSize(1);
-			assertThat(owners).filteredOn(me -> JsonPath.read(me, "$.me.menuId") == null)
+			// 같은 이름을 낸 두 사람 중 한 사람은 메뉴가 남고, 다른 사람은 남은 메뉴로 정리되어 할 일이 없다.
+			List<String> jeyukOwners = List.of(api.roomJson(room.code(), room.person(0)),
+					api.roomJson(room.code(), room.person(2)));
+			assertThat(jeyukOwners).filteredOn(me -> JsonPath.read(me, "$.me.menuId") != null).hasSize(1);
+			assertThat(jeyukOwners).filteredOn(me -> JsonPath.read(me, "$.me.menuId") == null)
 				.singleElement()
 				.satisfies(me -> {
-					assertThat(JsonPath.<String>read(me, "$.me.mergedInto")).isEqualTo(representative);
+					assertThat(JsonPath.<String>read(me, "$.me.mergedInto")).isIn("제육 볶음", "제육볶음");
 					assertThat(JsonPath.<Boolean>read(me, "$.me.done")).isTrue();
 				});
+			assertThat(JsonPath.<Integer>read(body, "$.room.doneCount")).as("정리되어 메뉴가 없는 두 사람").isEqualTo(2);
 		}
 
 		@Test
-		@DisplayName("일부만 동의하면 동의한 메뉴끼리만 합치고, 거절한 사람의 메뉴는 따로 남는다")
-		void mergesOnlyAgreedMenus() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육볶음", "제육볶음");
-			String group = pendingGroupOf(room, 0);
+		@DisplayName("이름이 같은 메뉴를 정리하고 1개만 남으면 합치기 단계 없이 바로 그 메뉴로 결정된다")
+		void decidesRightAwayWhenOneMenuRemains() throws Exception {
+			TestRoom created = api.createRoom(null);
+			Cookie guest = api.join(created.code());
+			api.nextPhase(created.code(), created.host(), "WAITING");
+			api.propose(created.code(), created.host(), "김밥");
 
-			api.answerMerge(room.code(), room.person(0), group, true);
-			api.answerMerge(room.code(), room.person(1), group, true);
-			api.answerMerge(room.code(), room.person(2), group, false)
-				.andExpect(jsonPath("$.room.mergeGroups[0].status").value("MERGED"))
-				.andExpect(jsonPath("$.room.menus[*].name", containsInAnyOrder("제육볶음", "제육볶음")))
-				.andExpect(jsonPath("$.me.mergedInto", nullValue()))
-				.andExpect(jsonPath("$.me.done").value(false));
-		}
-
-		@Test
-		@DisplayName("동의한 사람이 1명뿐이면 합치지 않는다")
-		void doesNotMergeWithSingleAgreement() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음");
-			String group = pendingGroupOf(room, 0);
-
-			api.answerMerge(room.code(), room.person(0), group, true);
-			api.answerMerge(room.code(), room.person(1), group, false)
-				.andExpect(jsonPath("$.room.mergeGroups[0].status").value("NOT_MERGED"))
-				.andExpect(jsonPath("$.room.mergeGroups[0].representative", nullValue()))
-				.andExpect(jsonPath("$.room.menus[*].name", containsInAnyOrder("제육볶음", "제육 볶음")));
-		}
-
-		@Test
-		@DisplayName("한 번 한 답은 바꿀 수 없고, 같은 답을 다시 보내면(두 번 누르기) 그대로 성공한다")
-		void answerCannotBeChanged() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음", "김밥");
-			String group = pendingGroupOf(room, 0);
-			api.answerMerge(room.code(), room.person(0), group, true).andExpect(status().isOk());
-
-			api.answerMerge(room.code(), room.person(0), group, false)
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("ALREADY_ANSWERED"));
-			api.answerMerge(room.code(), room.person(0), group, true)
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.room.mergeGroups[0].answeredCount").value(1));
-		}
-
-		@Test
-		@DisplayName("그룹에 들지 않은 사람은 답할 수 없다")
-		void outsiderCannotAnswer() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음", "김밥");
-
-			api.answerMerge(room.code(), room.person(2), pendingGroupOf(room, 0), true)
-				.andExpect(status().isForbidden())
-				.andExpect(jsonPath("$.code").value("NOT_MERGE_MEMBER"));
-		}
-
-		@Test
-		@DisplayName("없는 질문이나 다른 방의 질문에는 답할 수 없다")
-		void unknownGroupIsNotFound() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음");
-			MergingRoom otherRoom = mergingRoom("라면", "라 면");
-
-			api.answerMerge(room.code(), room.person(0), "no-such-group", true)
-				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.code").value("MERGE_GROUP_NOT_FOUND"));
-			api.answerMerge(room.code(), room.person(0), pendingGroupOf(otherRoom, 0), true)
-				.andExpect(status().isNotFound());
-		}
-
-		@Test
-		@DisplayName("답(agree)을 보내지 않으면 400이다")
-		void requiresAnswer() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음");
-
-			mockMvc.perform(put("/api/rooms/" + room.code() + "/me/merge-answers/" + pendingGroupOf(room, 0))
-				.cookie(room.person(0))
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+			String body = api.propose(created.code(), guest, "김 밥")
+				.andExpect(jsonPath("$.room.status").value("FINISHED"))
+				.andExpect(jsonPath("$.room.result.reason").value("ONLY_MENU"))
+				.andReturn()
+				.getResponse()
+				.getContentAsString();
+			assertThat(JsonPath.<String>read(body, "$.room.result.name")).isIn("김밥", "김 밥");
 		}
 
 	}
@@ -230,19 +132,6 @@ class MergeApiTest {
 		}
 
 		@Test
-		@DisplayName("답하지 않은 질문이 있는 채로 합치기 끝냄을 누르면 '합치지 않기'로 답한 것으로 본다")
-		void finishingDeclinesWaitingQuestion() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음", "김밥");
-			api.answerMerge(room.code(), room.person(0), pendingGroupOf(room, 0), true);
-
-			api.finishMerge(room.code(), room.person(1))
-				.andExpect(jsonPath("$.me.pendingGroupId", nullValue()))
-				.andExpect(jsonPath("$.me.done").value(true))
-				// 동의한 사람이 1명뿐이 되어 합치지 않는다.
-				.andExpect(jsonPath("$.room.mergeGroups[0].status").value("NOT_MERGED"));
-		}
-
-		@Test
 		@DisplayName("합치기 끝냄을 두 번 눌러도 그대로다")
 		void finishingTwiceChangesNothing() throws Exception {
 			MergingRoom room = mergingRoom("김밥", "라면", "짜장면");
@@ -254,30 +143,27 @@ class MergeApiTest {
 		}
 
 		@Test
-		@DisplayName("메뉴를 내지 않은 사람과 메뉴가 합쳐진 사람은 누르지 않아도 끝낸 것으로 센다")
+		@DisplayName("메뉴를 내지 않은 사람과 메뉴가 정리되어 없는 사람은 누르지 않아도 끝낸 것으로 센다")
 		void peopleWithoutMenuAreDone() throws Exception {
 			TestRoom created = api.createRoom(null);
 			Cookie host = created.host();
 			Cookie guest = api.join(created.code());
+			Cookie kimbap = api.join(created.code());
 			Cookie allGood = api.join(created.code());
 			api.nextPhase(created.code(), host, "WAITING");
 			api.propose(created.code(), host, "제육볶음");
 			api.propose(created.code(), guest, "제육 볶음");
+			api.propose(created.code(), kimbap, "김밥");
+			// 모두 끝내서 합치기 단계가 되면, 이름이 같은 두 메뉴는 하나로 정리된다.
 			api.allGood(created.code(), allGood)
 				.andExpect(jsonPath("$.room.status").value("MERGING"))
-				.andExpect(jsonPath("$.room.doneCount").value(1))
+				.andExpect(jsonPath("$.room.doneCount").value(2))
 				.andExpect(jsonPath("$.me.done").value(true));
-			String group = JsonPath.read(api.roomJson(created.code(), host), "$.me.pendingGroupId");
 
-			api.answerMerge(created.code(), host, group, true);
-			api.answerMerge(created.code(), guest, group, true).andExpect(jsonPath("$.room.doneCount").value(2));
-
-			// 메뉴가 남은 사람(대표 메뉴를 낸 사람)만 누르면 모두 끝난다. 메뉴가 하나만 남아서 투표 없이 결정된다.
-			Cookie representativeOwner = JsonPath.read(api.roomJson(created.code(), host), "$.me.menuId") != null
-					? host : guest;
-			api.finishMerge(created.code(), representativeOwner)
-				.andExpect(jsonPath("$.room.status").value("FINISHED"))
-				.andExpect(jsonPath("$.room.result", notNullValue()));
+			// 메뉴가 남은 사람(남은 제육 메뉴를 낸 사람, 김밥)만 누르면 모두 끝난다.
+			Cookie jeyukOwner = JsonPath.read(api.roomJson(created.code(), host), "$.me.menuId") != null ? host : guest;
+			api.finishMerge(created.code(), jeyukOwner).andExpect(jsonPath("$.room.status").value("MERGING"));
+			api.finishMerge(created.code(), kimbap).andExpect(jsonPath("$.room.status").value("VOTING"));
 		}
 
 		@Test
@@ -300,23 +186,7 @@ class MergeApiTest {
 	class NextPhase {
 
 		@Test
-		@DisplayName("방장이 다음 단계로를 누르면, 결과가 안 나온 그룹은 답하지 않은 사람을 '합치지 않기'로 보고 결과를 낸 뒤 투표 단계로 간다")
-		void hostClosesWaitingGroups() throws Exception {
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음", "제육볶음");
-			String group = pendingGroupOf(room, 0);
-			api.answerMerge(room.code(), room.person(0), group, true);
-			api.answerMerge(room.code(), room.person(1), group, true);
-
-			api.nextPhase(room.code(), room.host(), "MERGING")
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.room.status").value("VOTING"))
-				.andExpect(jsonPath("$.room.mergeGroups[0].status").value("MERGED"))
-				.andExpect(jsonPath("$.room.mergeGroups[0].answeredCount").value(3))
-				.andExpect(jsonPath("$.room.menus.length()").value(2));
-		}
-
-		@Test
-		@DisplayName("합치기 단계가 아니면 답하거나 합치기 끝냄을 누를 수 없다")
+		@DisplayName("합치기 단계가 아니면 합치기 끝냄을 누를 수 없다")
 		void rejectsOutsideMergePhase() throws Exception {
 			TestRoom proposing = api.createRoom(null);
 			api.nextPhase(proposing.code(), proposing.host(), "WAITING");
@@ -324,24 +194,21 @@ class MergeApiTest {
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("NOT_MERGE_PHASE"));
 
-			MergingRoom room = mergingRoom("제육볶음", "제육 볶음");
-			String group = pendingGroupOf(room, 0);
+			MergingRoom room = mergingRoom("김밥", "라면");
 			api.nextPhase(room.code(), room.host(), "MERGING").andExpect(jsonPath("$.room.status").value("VOTING"));
-			api.answerMerge(room.code(), room.person(1), group, true)
+			api.finishMerge(room.code(), room.person(1))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("NOT_MERGE_PHASE"));
-			api.finishMerge(room.code(), room.person(1)).andExpect(status().isConflict());
 		}
 
 	}
 
 	@Test
-	@DisplayName("합치기 그룹에는 누가 어떻게 답했는지가 없고, 답한 사람 수만 있다")
-	void groupRevealsNoAnswers() throws Exception {
-		MergingRoom room = mergingRoom("제육볶음", "제육 볶음");
-		api.answerMerge(room.code(), room.person(0), pendingGroupOf(room, 0), true);
+	@DisplayName("합치기 그룹에는 누가 어떤 메뉴를 냈는지가 없다")
+	void groupRevealsNoOwners() throws Exception {
+		MergingRoom room = mergingRoom("제육볶음", "제육 볶음", "김밥");
 
-		String body = api.roomJson(room.code(), room.person(1));
+		String body = api.roomJson(room.code(), room.person(2));
 
 		Map<String, Object> group = JsonPath.read(body, "$.room.mergeGroups[0]");
 		assertThat(group).containsOnlyKeys("id", "kind", "status", "menus", "targetMenuId", "representative",
@@ -357,10 +224,6 @@ class MergeApiTest {
 
 	private MergingRoom mergingRoomWith(String createBody, String... menus) throws Exception {
 		return api.mergingRoom(createBody, menus);
-	}
-
-	private String pendingGroupOf(MergingRoom room, int person) throws Exception {
-		return api.read(room.code(), room.person(person), "$.me.pendingGroupId");
 	}
 
 }

@@ -2,7 +2,6 @@ package com.whattoeat.room.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
@@ -108,7 +107,7 @@ class DirectMergeApiTest {
 		@DisplayName("이미 다른 메뉴가 합쳐진 대표 메뉴에 요청하면, 대표 메뉴를 낸 사람이 답한다")
 		void representativeOwnerAnswers() throws Exception {
 			MergingRoom room = api.mergingRoom(null, "제육볶음", "제육 볶음", "할매집 제육");
-			int representativeOwner = mergeAutoGroupOfFirstTwo(room);
+			int representativeOwner = representativeOwnerOfFirstTwo(room);
 			String groupId = sentGroupOf(
 					api.requestMerge(room.code(), room.person(2), menuIdOf(room, representativeOwner)));
 
@@ -122,7 +121,7 @@ class DirectMergeApiTest {
 		@DisplayName("다른 메뉴가 합쳐진 대표 메뉴도 요청을 보낼 수 있고, 받아들여지면 먼저 합쳐진 사람에게도 최종 메뉴가 보인다")
 		void mergedMenusFollowTheirRepresentative() throws Exception {
 			MergingRoom room = api.mergingRoom(null, "제육볶음", "제육 볶음", "할매집 제육");
-			int representativeOwner = mergeAutoGroupOfFirstTwo(room);
+			int representativeOwner = representativeOwnerOfFirstTwo(room);
 			int mergedOwner = 1 - representativeOwner;
 			String groupId = sentGroupOf(
 					api.requestMerge(room.code(), room.person(representativeOwner), menuIdOf(room, 2)));
@@ -132,18 +131,6 @@ class DirectMergeApiTest {
 			api.getRoom(room.code(), room.person(mergedOwner)).andExpect(jsonPath("$.me.mergedInto").value("할매집 제육"));
 			api.getRoom(room.code(), room.person(representativeOwner))
 				.andExpect(jsonPath("$.me.mergedInto").value("할매집 제육"));
-		}
-
-		@Test
-		@DisplayName("자동 그룹에서 안 합쳐진 메뉴끼리도 직접 요청은 할 수 있다")
-		void canRequestAfterAutoGroupWasNotMerged() throws Exception {
-			MergingRoom room = api.mergingRoom(null, "제육볶음", "제육 볶음");
-			String autoGroup = api.read(room.code(), room.person(0), "$.me.pendingGroupId");
-			api.answerMerge(room.code(), room.person(0), autoGroup, true);
-			api.answerMerge(room.code(), room.person(1), autoGroup, false)
-				.andExpect(jsonPath("$.room.mergeGroups[0].status").value("NOT_MERGED"));
-
-			api.requestMerge(room.code(), room.person(0), menuIdOf(room, 1)).andExpect(status().isOk());
 		}
 
 	}
@@ -184,28 +171,6 @@ class DirectMergeApiTest {
 			mockMvc.perform(post("/api/rooms/" + room.code() + "/me/merge-requests").cookie(room.person(0))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-		}
-
-		@Test
-		@DisplayName("결과가 안 나온 자동 그룹에 든 메뉴는 요청을 보낼 수도 받을 수도 없고, 결과가 나오면 할 수 있다")
-		void waitingAutoGroupBlocksRequests() throws Exception {
-			MergingRoom room = api.mergingRoom(null, "제육볶음", "제육 볶음", "김밥");
-
-			api.requestMerge(room.code(), room.person(0), menuIdOf(room, 2))
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("MENU_BUSY"));
-			api.requestMerge(room.code(), room.person(2), menuIdOf(room, 0))
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("MENU_BUSY"));
-			api.getRoom(room.code(), room.person(2)).andExpect(jsonPath("$.me.requestableMenuIds", empty()));
-
-			String autoGroup = api.read(room.code(), room.person(0), "$.me.pendingGroupId");
-			api.answerMerge(room.code(), room.person(0), autoGroup, false);
-			api.answerMerge(room.code(), room.person(1), autoGroup, false);
-
-			api.getRoom(room.code(), room.person(2))
-				.andExpect(jsonPath("$.me.requestableMenuIds", containsInAnyOrder(menuIdOf(room, 0), menuIdOf(room, 1))));
-			api.requestMerge(room.code(), room.person(2), menuIdOf(room, 0)).andExpect(status().isOk());
 		}
 
 		@Test
@@ -317,15 +282,11 @@ class DirectMergeApiTest {
 	}
 
 	/**
-	 * person(0)과 person(1)의 메뉴가 이름이 같아 생긴 자동 그룹을 둘 다 동의해서 합친다.
+	 * person(0)과 person(1)의 메뉴는 이름이 같아서, 합치기 단계가 열릴 때 이미 하나로 정리되어 있다.
 	 *
-	 * @return 대표 메뉴를 낸 사람의 번호(0 또는 1). 대표는 무작위로 뽑힌다
+	 * @return 메뉴가 남은(대표 메뉴를 낸) 사람의 번호(0 또는 1). 대표는 무작위로 뽑힌다
 	 */
-	private int mergeAutoGroupOfFirstTwo(MergingRoom room) throws Exception {
-		String autoGroup = api.read(room.code(), room.person(0), "$.me.pendingGroupId");
-		api.answerMerge(room.code(), room.person(0), autoGroup, true);
-		api.answerMerge(room.code(), room.person(1), autoGroup, true)
-			.andExpect(jsonPath("$.room.mergeGroups[0].status").value("MERGED"));
+	private int representativeOwnerOfFirstTwo(MergingRoom room) throws Exception {
 		return menuIdOf(room, 0) != null ? 0 : 1;
 	}
 

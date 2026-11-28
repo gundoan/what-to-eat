@@ -137,6 +137,23 @@ class MergeGroupTest {
 	}
 
 	@Test
+	@DisplayName("이름이 같은 메뉴들은 묻지 않고 바로 하나로 정리되고, 뽑힌 하나만 남는다")
+	void sameMenusAreMergedRightAway() {
+		Menu a = menu(1, "제육볶음");
+		Menu b = menu(2, "제육 볶음");
+		Menu c = menu(3, "제육볶음");
+
+		MergeGroup group = MergeGroup.sameMenus(ROOM, List.of(a, b, c), alwaysPick(1), NOW);
+
+		assertThat(group.getStatus()).isEqualTo(MergeGroupStatus.MERGED);
+		assertThat(group.getKind()).isEqualTo(MergeGroupKind.AUTO);
+		assertThat(group.getRepresentative()).isSameAs(b);
+		assertThat(b.isMerged()).isFalse();
+		assertThat(a.finalMenu()).isSameAs(b);
+		assertThat(c.finalMenu()).isSameAs(b);
+	}
+
+	@Test
 	@DisplayName("여러 번 뽑으면 동의한 메뉴가 모두 한 번 이상 대표가 된다 (대표는 무작위로 뽑는다)")
 	void representativeIsRandomAmongAgreedMenus() {
 		RandomGenerator random = new SecureRandom();

@@ -101,7 +101,7 @@ public class Room {
 	 * <li>0개: 아무도 제안하지 않았으므로 랜덤 선택.</li>
 	 * </ul>
 	 *
-	 * @param menus 제안된 메뉴들
+	 * @param menus 이름이 같은 메뉴를 하나로 정리하고 남은 메뉴들
 	 */
 	public void finishProposal(List<Menu> menus, Instant now) {
 		requireStatus(RoomStatus.PROPOSING);

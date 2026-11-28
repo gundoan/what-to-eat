@@ -122,10 +122,8 @@ class VoteApiTest {
 		@Test
 		@DisplayName("없는 메뉴나 다른 메뉴에 합쳐져 사라진 메뉴에는 표를 줄 수 없다")
 		void rejectsUnknownOrMergedMenus() throws Exception {
+			// 이름이 같은 두 제육 메뉴는 합치기 단계가 열릴 때 이미 하나로 정리되어, 하나는 사라졌다.
 			MergingRoom merging = api.mergingRoom(null, "제육볶음", "제육 볶음", "김밥");
-			String group = api.read(merging.code(), merging.person(0), "$.me.pendingGroupId");
-			api.answerMerge(merging.code(), merging.person(0), group, true);
-			api.answerMerge(merging.code(), merging.person(1), group, true);
 			for (Cookie person : merging.people()) {
 				api.finishMerge(merging.code(), person);
 			}

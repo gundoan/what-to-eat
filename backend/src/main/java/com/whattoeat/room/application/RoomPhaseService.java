@@ -181,10 +181,10 @@ public class RoomPhaseService {
 		switch (room.getStatus()) {
 			case WAITING -> room.startProposal(now);
 			case PROPOSING -> {
-				room.finishProposal(menuRepository.findSortedByRoom(room), now);
-				if (room.getStatus() == RoomStatus.MERGING) {
-					mergePhase.open(room, now);
-				}
+				// 이름이 같은 메뉴를 먼저 하나로 정리하고, 남은 메뉴 수로 다음 단계를 정한다.
+				List<Menu> menus = menuRepository.findSortedByRoom(room);
+				mergePhase.mergeSameNames(room, menus, now);
+				room.finishProposal(Menu.remaining(menus), now);
 				startPickIfNeeded(room, now);
 			}
 			case MERGING -> {

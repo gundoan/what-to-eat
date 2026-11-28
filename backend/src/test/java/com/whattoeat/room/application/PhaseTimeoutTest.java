@@ -107,29 +107,23 @@ class PhaseTimeoutTest {
 	}
 
 	@Test
-	@DisplayName("합치기 시간이 다 되면 투표 단계로 가고, 결과가 안 나온 그룹은 답하지 않은 사람을 '합치지 않기'로 보고 결과를 낸다")
-	void mergeTimeoutClosesWaitingGroups() {
+	@DisplayName("합치기 시간이 다 되면, 합치기 끝냄을 누르지 않은 사람이 있어도 투표 단계로 간다")
+	void mergeTimeoutMovesToVoting() {
 		StartedRoom room = startRoom(2);
-		for (String token : room.tokens()) {
-			proposalService.propose(room.code(), token, "제육볶음"); // 모두 내면 바로 합치기 단계로 간다
+		List<String> menus = List.of("김밥", "라면", "짜장면");
+		for (int i = 0; i < menus.size(); i++) {
+			proposalService.propose(room.code(), room.tokens().get(i), menus.get(i)); // 모두 내면 바로 합치기 단계로 간다
 		}
-		String groupId = onlyGroup(room).id();
-		mergeService.answer(room.code(), room.tokens().get(0), groupId, true);
-		mergeService.answer(room.code(), room.tokens().get(1), groupId, true);
 		Instant deadline = room(room).getPhaseEndsAt();
 
 		phaseService.advanceExpiredPhases(deadline.minusMillis(1));
 		assertThat(room(room).getStatus()).isEqualTo(RoomStatus.MERGING);
-		assertThat(onlyGroup(room).status()).isEqualTo(MergeGroupStatus.PENDING);
 
 		phaseService.advanceExpiredPhases(deadline);
 
 		RoomState state = roomService.getRoom(room.code(), room.host()).room();
 		assertThat(state.status()).isEqualTo(RoomStatus.VOTING);
-		assertThat(onlyGroup(room).status()).isEqualTo(MergeGroupStatus.MERGED);
-		assertThat(onlyGroup(room).answeredCount()).isEqualTo(3);
-		// 동의한 두 메뉴는 하나로 합쳐지고, 답하지 않은 사람의 메뉴는 따로 남는다.
-		assertThat(state.menus()).hasSize(2);
+		assertThat(state.menus()).hasSize(3);
 	}
 
 	@Test
