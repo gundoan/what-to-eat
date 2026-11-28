@@ -42,7 +42,7 @@ class ParticipantTest {
 	class Merging {
 
 		@Test
-		@DisplayName("메뉴가 남아 있으면 합치기 끝냄을 눌러야 끝낸 것이다")
+		@DisplayName("메뉴가 남아 있으면 정리 끝냄을 눌러야 끝낸 것이다")
 		void menuOwnerMustPressDone() {
 			Menu mine = menu(1);
 			assertThat(participant.hasFinished(RoomStatus.MERGING, mine, null)).isFalse();

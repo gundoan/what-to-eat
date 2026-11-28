@@ -37,7 +37,7 @@ class MergeConcurrencyTest {
 	MergeService mergeService;
 
 	@Test
-	@DisplayName("50명이 동시에 합치기 끝냄을 눌러도 모두 성공하고, 투표 단계로 정확히 한 번 넘어간다")
+	@DisplayName("50명이 동시에 정리 끝냄을 눌러도 모두 성공하고, 투표 단계로 정확히 한 번 넘어간다")
 	void everyoneFinishingAtOnceMovesOnExactlyOnce() throws Exception {
 		MergingRoom room = mergingRoom(Room.MAX_PARTICIPANTS, i -> "메뉴" + i);
 

@@ -114,11 +114,11 @@ class MergeApiTest {
 	}
 
 	@Nested
-	@DisplayName("합치기 끝냄")
+	@DisplayName("정리 끝냄")
 	class Finish {
 
 		@Test
-		@DisplayName("메뉴가 남은 사람은 합치기 끝냄을 눌러야 끝낸 것이고, 모두 끝내면 시간이 남아 있어도 바로 투표 단계로 간다")
+		@DisplayName("메뉴가 남은 사람은 정리 끝냄을 눌러야 끝낸 것이고, 모두 끝내면 시간이 남아 있어도 바로 투표 단계로 간다")
 		void movesToVotingWhenEveryoneFinishes() throws Exception {
 			MergingRoom room = mergingRoom("김밥", "라면");
 
@@ -134,7 +134,7 @@ class MergeApiTest {
 		}
 
 		@Test
-		@DisplayName("합치기 끝냄을 두 번 눌러도 그대로다")
+		@DisplayName("정리 끝냄을 두 번 눌러도 그대로다")
 		void finishingTwiceChangesNothing() throws Exception {
 			MergingRoom room = mergingRoom("김밥", "라면", "짜장면");
 			api.finishMerge(room.code(), room.person(0)).andExpect(jsonPath("$.room.doneCount").value(1));
@@ -188,7 +188,7 @@ class MergeApiTest {
 	class NextPhase {
 
 		@Test
-		@DisplayName("합치기 단계가 아니면 합치기 끝냄을 누를 수 없다")
+		@DisplayName("합치기 단계가 아니면 정리 끝냄을 누를 수 없다")
 		void rejectsOutsideMergePhase() throws Exception {
 			TestRoom proposing = api.createRoom(null);
 			api.nextPhase(proposing.code(), proposing.host(), "WAITING");

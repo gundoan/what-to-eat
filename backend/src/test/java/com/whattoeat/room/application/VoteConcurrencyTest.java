@@ -112,7 +112,7 @@ class VoteConcurrencyTest {
 		return ballots;
 	}
 
-	/** people명이 각자 다른 메뉴를 내고 모두 "합치기 끝냄"을 눌러 투표 단계가 된 방. 첫 번째 토큰이 방장이다. */
+	/** people명이 각자 다른 메뉴를 내고 모두 "정리 끝냄"을 눌러 투표 단계가 된 방. 첫 번째 토큰이 방장이다. */
 	private VotingRoom votingRoom(int people) {
 		CreatedRoom created = roomService.create(PhaseDurations.defaults());
 		List<String> tokens = new ArrayList<>(List.of(created.token()));

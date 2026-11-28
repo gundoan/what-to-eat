@@ -158,7 +158,7 @@ final class RoomApiClient {
 	}
 
 	/**
-	 * 각자 메뉴를 하나씩 내고 모두 "합치기 끝냄"을 눌러 투표 단계가 된 방을 만든다. 메뉴 이름은 겹치지 않게 넣는다.
+	 * 각자 메뉴를 하나씩 내고 모두 "정리 끝냄"을 눌러 투표 단계가 된 방을 만든다. 메뉴 이름은 겹치지 않게 넣는다.
 	 * menus[i]를 낸 사람이 person(i)이고, 첫 번째가 방장이다.
 	 */
 	VotingRoom votingRoom(String createBody, String... menus) throws Exception {

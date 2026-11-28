@@ -102,7 +102,7 @@ class PhaseTimeoutTest {
 	}
 
 	@Test
-	@DisplayName("합치기 시간이 다 되면, 합치기 끝냄을 누르지 않은 사람이 있어도 투표 단계로 간다")
+	@DisplayName("메뉴 정리 시간이 다 되면, 정리 끝냄을 누르지 않은 사람이 있어도 투표 단계로 간다")
 	void mergeTimeoutMovesToVoting() {
 		StartedRoom room = startRoom(2);
 		List<String> menus = List.of("김밥", "라면", "짜장면");

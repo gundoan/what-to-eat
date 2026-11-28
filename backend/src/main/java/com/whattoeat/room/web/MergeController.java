@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 합치기 단계에서 "나"의 "이 메뉴로 하기"와 "합치기 끝냄"을 다루는 API. 주소의 me는 요청한 본인(쿠키로 확인)을 뜻한다.
+ * 합치기 단계에서 "나"의 "이 메뉴로 하기"와 "정리 끝냄"을 다루는 API. 주소의 me는 요청한 본인(쿠키로 확인)을 뜻한다.
  */
 @RestController
 @RequestMapping("/api/rooms/{code}/me")
@@ -35,7 +35,7 @@ public class MergeController {
 		return mergeService.mergeInto(code, token, request.targetMenuId());
 	}
 
-	/** "합치기 끝냄". 한 번 누르면 되돌릴 수 없다. */
+	/** "정리 끝냄". 한 번 누르면 되돌릴 수 없다. */
 	@PostMapping("/merge-done")
 	public RoomView finish(@PathVariable String code,
 			@CookieValue(name = ParticipantCookie.NAME, required = false) String token) {

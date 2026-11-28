@@ -65,7 +65,7 @@ class MergeIntoApiTest {
 			assertThat(JsonPath.<String>read(body, "$.room.mergeGroups[0].representative.name")).isEqualTo("제육볶음");
 			assertThat(JsonPath.<List<String>>read(body, "$.room.mergeGroups[0].menus[*].name"))
 				.containsExactlyInAnyOrder("할매집 제육", "제육볶음");
-			// 메뉴가 남은 사람에게는 묻는 것이 없고, 할 일(합치기 끝냄)이 그대로 남아 있다.
+			// 메뉴가 남은 사람에게는 묻는 것이 없고, 할 일(정리 끝냄)이 그대로 남아 있다.
 			api.getRoom(room.code(), room.person(1))
 				.andExpect(jsonPath("$.me.menuId").value(jeyuk))
 				.andExpect(jsonPath("$.me.done").value(false));
@@ -85,7 +85,7 @@ class MergeIntoApiTest {
 		}
 
 		@Test
-		@DisplayName("상대가 합치기 끝냄을 눌렀어도 그 메뉴로 할 수 있다 (상대가 답할 일이 없으므로)")
+		@DisplayName("상대가 정리 끝냄을 눌렀어도 그 메뉴로 할 수 있다 (상대가 답할 일이 없으므로)")
 		void targetMayHaveFinished() throws Exception {
 			MergingRoom room = api.mergingRoom(null, "김밥", "라면", "짜장면");
 			String ramen = menuIdOf(room, 1);

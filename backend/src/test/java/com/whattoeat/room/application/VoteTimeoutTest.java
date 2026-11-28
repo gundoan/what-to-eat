@@ -68,7 +68,7 @@ class VoteTimeoutTest {
 		assertThat(state(room).status()).isEqualTo(RoomStatus.RANDOM_PICK);
 	}
 
-	/** 각자 다른 메뉴를 내고 모두 "합치기 끝냄"을 눌러 투표 단계가 된 방. 첫 번째 토큰이 방장이다. */
+	/** 각자 다른 메뉴를 내고 모두 "정리 끝냄"을 눌러 투표 단계가 된 방. 첫 번째 토큰이 방장이다. */
 	private VotingRoom votingRoom(String... menus) {
 		CreatedRoom created = roomService.create(PhaseDurations.of(null, null, 30, null));
 		List<String> tokens = new ArrayList<>(List.of(created.token()));

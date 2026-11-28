@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 합치기 단계에서 참여자가 하는 일: "이 메뉴로 하기"(내 메뉴를 다른 메뉴에 넣기)와 "합치기 끝냄".
+ * 합치기 단계에서 참여자가 하는 일: "이 메뉴로 하기"(내 메뉴를 다른 메뉴에 넣기)와 "정리 끝냄".
  * 할 때마다 방의 모두가 끝냈는지 확인해서, 모두 끝냈으면 바로 다음 단계로 넘어간다.
  */
 @Service
@@ -82,7 +82,7 @@ public class MergeService {
 	}
 
 	/**
-	 * "합치기 끝냄". 나는 더 옮길 생각이 없다는 뜻이다. 한 번 누르면 되돌릴 수 없고, 다시 눌러도 아무것도 바뀌지 않는다.
+	 * "정리 끝냄". 나는 더 옮길 생각이 없다는 뜻이다. 한 번 누르면 되돌릴 수 없고, 다시 눌러도 아무것도 바뀌지 않는다.
 	 */
 	@Transactional
 	public RoomView finish(String code, String rawToken) {

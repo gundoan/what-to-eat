@@ -15,7 +15,7 @@ import com.whattoeat.common.error.ErrorCode;
  */
 public final class MergeRules {
 
-	/** "합치기 끝냄"을 누른 참여자 */
+	/** "정리 끝냄"을 누른 참여자 */
 	private final Set<Long> finishedParticipantIds;
 
 	/**
