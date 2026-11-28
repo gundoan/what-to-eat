@@ -19,6 +19,7 @@ public enum ErrorCode {
 	ALREADY_ANSWERED(HttpStatus.CONFLICT, "이미 답했습니다. 한 번 한 답은 바꿀 수 없습니다."),
 	NO_MENU_TO_MERGE(HttpStatus.CONFLICT, "남아 있는 내 메뉴가 없어서 다른 메뉴로 할 수 없습니다."),
 	MERGE_ALREADY_FINISHED(HttpStatus.CONFLICT, "합치기를 끝낸 뒤에는 다른 메뉴로 할 수 없습니다."),
+	MENU_HAS_JOINERS(HttpStatus.CONFLICT, "다른 메뉴가 들어와 있어서 내 메뉴를 다른 메뉴로 옮길 수 없습니다."),
 	MENU_NOT_FOUND(HttpStatus.NOT_FOUND, "메뉴를 찾을 수 없습니다."),
 	CANNOT_MERGE_WITH_OWN_MENU(HttpStatus.BAD_REQUEST, "내 메뉴로는 할 수 없습니다. 다른 메뉴를 골라 주세요."),
 	NOT_VOTING_PHASE(HttpStatus.CONFLICT, "지금은 투표할 수 있는 단계가 아닙니다."),

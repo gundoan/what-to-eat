@@ -165,7 +165,7 @@ class MergeIntoApiTest {
 			String ramen = menuIdOf(room, 1);
 			api.mergeInto(room.code(), room.person(0), ramen); // 김밥은 라면에 들어가 사라진다
 
-			api.mergeInto(room.code(), room.person(1), ramen)
+			api.mergeInto(room.code(), room.person(2), menuIdOf(room, 2))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("CANNOT_MERGE_WITH_OWN_MENU"));
 			api.mergeInto(room.code(), room.person(2), kimbap)
@@ -175,6 +175,39 @@ class MergeIntoApiTest {
 			mockMvc.perform(post("/api/rooms/" + room.code() + "/me/merge-into").cookie(room.person(2))
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+		}
+
+		@Test
+		@DisplayName("다른 메뉴가 들어와 있는 내 메뉴는 다른 메뉴로 옮길 수 없다 (들어온 사람이 고른 적 없는 메뉴로 끌려가지 않게)")
+		void joinedMenuCannotMove() throws Exception {
+			MergingRoom room = api.mergingRoom(null, "김밥", "라면", "짜장면");
+			String ramen = menuIdOf(room, 1);
+			String jjajang = menuIdOf(room, 2);
+			api.mergeInto(room.code(), room.person(0), ramen); // 김밥을 낸 사람이 라면으로 했다
+
+			api.getRoom(room.code(), room.person(1))
+				.andExpect(jsonPath("$.me.menuJoined").value(true))
+				.andExpect(jsonPath("$.me.mergeTargetIds", empty()));
+			api.mergeInto(room.code(), room.person(1), jjajang)
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("MENU_HAS_JOINERS"));
+			// 들어와 있는 메뉴로 하는 것은 된다.
+			api.mergeInto(room.code(), room.person(2), ramen).andExpect(status().isOk());
+		}
+
+		@Test
+		@DisplayName("이름이 같아서 하나로 정리된 메뉴의 남은 쪽도 다른 메뉴로 옮길 수 없다 (같은 메뉴를 낸 사람들의 선택을 지키기 위해)")
+		void sameNameRepresentativeCannotMove() throws Exception {
+			MergingRoom room = api.mergingRoom(null, "제육볶음", "제육 볶음", "김밥");
+			int owner = menuIdOf(room, 0) != null ? 0 : 1;
+			String kimbap = menuIdOf(room, 2);
+
+			api.getRoom(room.code(), room.person(owner))
+				.andExpect(jsonPath("$.me.menuJoined").value(true))
+				.andExpect(jsonPath("$.me.mergeTargetIds", empty()));
+			api.mergeInto(room.code(), room.person(owner), kimbap)
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("MENU_HAS_JOINERS"));
 		}
 
 		@Test

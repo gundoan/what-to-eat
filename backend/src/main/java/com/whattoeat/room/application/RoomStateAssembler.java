@@ -112,7 +112,8 @@ class RoomStateAssembler {
 				revoteScores(room, revoteCandidates, revote), activeTurn.map(PickTurn::getTurnNumber).orElse(null),
 				result(room));
 
-		MeFactory meFactory = new MeFactory(status, remaining, MergeRules.of(participants), activeTurn.orElse(null));
+		MeFactory meFactory = new MeFactory(status, remaining, MergeRules.of(participants, menus),
+				activeTurn.orElse(null));
 		Map<Long, Me> meByParticipantId = new HashMap<>();
 		for (Participant participant : participants) {
 			meByParticipantId.put(participant.getId(), meFactory.me(participant,
@@ -237,7 +238,8 @@ class RoomStateAssembler {
 			boolean merged = proposed && myMenu.isMerged();
 			return new Me(participant.isHost(), proposed ? myMenu.getName() : null, participant.isProposalAllGood(),
 					proposed && !merged ? myMenu.getPublicId() : null, merged ? myMenu.finalMenu().getName() : null,
-					mergeTargetIds(participant, myMenu), ballotItem(myBallot),
+					status == RoomStatus.MERGING && mergeRules.isJoined(myMenu), mergeTargetIds(participant, myMenu),
+					ballotItem(myBallot),
 					activeTurn != null && activeTurn.isFor(participant),
 					participant.hasFinished(status, myMenu, myBallot));
 		}

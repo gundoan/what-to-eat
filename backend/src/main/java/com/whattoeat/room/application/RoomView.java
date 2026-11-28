@@ -14,13 +14,14 @@ public record RoomView(RoomState room, Me me) {
 	 * @param allGood 제안 단계에서 내가 "다 좋음"을 눌렀는지
 	 * @param menuId 남아 있는 내 메뉴의 공개 번호. 메뉴가 없거나 다른 메뉴에 합쳐졌으면 null
 	 * @param mergedInto 내 메뉴가 최종적으로 들어간 메뉴 이름. 들어가지 않았으면 null
+	 * @param menuJoined 합치기 단계에서 다른 메뉴가 내 메뉴로 들어와 있는지. 그러면 내 메뉴는 다른 메뉴로 옮길 수 없다
 	 * @param mergeTargetIds 지금 내가 "이 메뉴로 하기"를 할 수 있는 메뉴들의 번호
 	 * @param ballot 내가 이번 판(투표 또는 재투표)에 낸 투표지. 아직 내지 않았으면 null
 	 * @param picking 랜덤 선택에서 내가 뽑혀서 메뉴를 정해야 하는지. 본인에게만 알려준다
 	 * @param done 내가 지금 단계(제안, 합치기, 투표, 재투표)에서 할 일을 끝냈는지
 	 */
 	public record Me(boolean host, String proposal, boolean allGood, String menuId, String mergedInto,
-			List<String> mergeTargetIds, BallotItem ballot, boolean picking, boolean done) {
+			boolean menuJoined, List<String> mergeTargetIds, BallotItem ballot, boolean picking, boolean done) {
 	}
 
 	/**

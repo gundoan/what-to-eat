@@ -70,7 +70,7 @@ public class MergeService {
 		List<Menu> menus = menuRepository.findSortedByRoom(room);
 		Menu myMenu = Menu.byParticipantId(menus).get(me.getId());
 		Menu target = menus.stream().filter(menu -> menu.getPublicId().equals(targetMenuId)).findFirst().orElse(null);
-		MergeRules.of(participantRepository.findByRoom(room)).check(me, myMenu, target).ifPresent(reason -> {
+		MergeRules.of(participantRepository.findByRoom(room), menus).check(me, myMenu, target).ifPresent(reason -> {
 			throw new BusinessException(reason);
 		});
 

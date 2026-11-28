@@ -94,8 +94,8 @@ class MergeConcurrencyTest {
 	}
 
 	/**
-	 * 옮기고, 성공하면 succeeded를, 상대 메뉴가 이미 사라져서 거절되면 rejected를 센다. 다른 예외는 테스트를 실패시킨다.
-	 * 방을 잠그고 차례로 처리하므로, 먼저 된 쪽 때문에 뒤의 쪽이 넣으려던 메뉴는 이미 사라져 있다.
+	 * 옮기고, 성공하면 succeeded를, "다른 메뉴가 들어와 있다"로 거절되면 rejected를 센다. 다른 예외는 테스트를 실패시킨다.
+	 * 방을 잠그고 차례로 처리하므로, 먼저 된 쪽 때문에 뒤의 쪽 메뉴에는 이미 다른 메뉴가 들어와 있다.
 	 */
 	private Callable<Void> moveCounting(MergingRoom room, String token, String target, AtomicInteger succeeded,
 			AtomicInteger rejected) {
@@ -105,7 +105,7 @@ class MergeConcurrencyTest {
 				succeeded.incrementAndGet();
 			}
 			catch (BusinessException e) {
-				assertThat(e.errorCode()).isEqualTo(ErrorCode.MENU_NOT_FOUND);
+				assertThat(e.errorCode()).isEqualTo(ErrorCode.MENU_HAS_JOINERS);
 				rejected.incrementAndGet();
 			}
 			return null;

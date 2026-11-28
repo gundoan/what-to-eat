@@ -51,6 +51,9 @@ export function MergingPhase({ room, me, actions }: Props) {
 /** "이 메뉴로 하기"에 대한 안내. 메뉴가 없거나 합치기를 끝냈으면 보여주지 않는다. */
 function mergeHint(me: Me): string | null {
   if (me.menuId === null || me.done) return null
+  if (me.menuJoined) {
+    return '다른 메뉴가 내 메뉴로 들어와 있어서, 내 메뉴는 다른 메뉴로 옮길 수 없어요. 투표에서 마음에 드는 메뉴에 표를 주세요.'
+  }
   if (me.mergeTargetIds.length === 0) {
     return '지금은 내 메뉴를 넣을 수 있는 다른 메뉴가 없어요.'
   }

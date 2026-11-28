@@ -111,6 +111,8 @@ export type Me = {
   menuId: string | null
   /** 내 메뉴가 최종적으로 들어간 메뉴 이름 */
   mergedInto: string | null
+  /** 합치기 단계에서 다른 메뉴가 내 메뉴로 들어와 있는지. 그러면 내 메뉴는 다른 메뉴로 옮길 수 없다 */
+  menuJoined: boolean
   /** 지금 내가 "이 메뉴로 하기"를 할 수 있는 메뉴들의 번호 */
   mergeTargetIds: string[]
   /** 내가 이번 판(투표 또는 재투표)에 낸 투표지. 아직 내지 않았으면 null */
