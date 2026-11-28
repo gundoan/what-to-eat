@@ -15,24 +15,17 @@ export type MenuItem = {
   name: string
 }
 
-/** PENDING: 답을 기다리는 중, MERGED: 합쳐짐, NOT_MERGED: 합치지 않음 */
-export type MergeGroupStatus = 'PENDING' | 'MERGED' | 'NOT_MERGED'
-
-/** AUTO: 이름이 같아서 자동으로 묶은 그룹, DIRECT: 참여자가 직접 보낸 합치기 요청 */
+/** AUTO: 이름이 같아서 정리함, DIRECT: 누군가 "이 메뉴로 하기"를 함 */
 export type MergeGroupKind = 'AUTO' | 'DIRECT'
 
-/** 합치기 그룹: "이 메뉴들을 합칠까요?"라는 질문 하나. 누가 어떻게 답했는지는 없고, 답한 사람 수만 있다. */
+/** 메뉴 정리 기록 하나: 메뉴 몇 개가 하나로 정리됐다. 누가 정리했는지는 없다. */
 export type MergeGroup = {
   id: string
   kind: MergeGroupKind
-  status: MergeGroupStatus
-  /** 그룹에 든 메뉴(합쳐져 사라진 메뉴 포함), 가나다순 */
+  /** 정리된 메뉴(사라진 메뉴 포함), 가나다순 */
   menus: MenuItem[]
-  /** 직접 요청에서 요청받은 메뉴의 번호. 나머지 하나가 요청한 메뉴다. 자동 그룹이면 null */
-  targetMenuId: string | null
-  /** 합쳐졌을 때 남은 대표 메뉴 이름. 아니면 null */
-  representative: string | null
-  answeredCount: number
+  /** 정리되고 남은 메뉴. DIRECT면 "이 메뉴로 하기"로 고른 메뉴이고, 나머지가 옮긴 메뉴다 */
+  representative: MenuItem
 }
 
 /** 표 하나의 점수. +1(먹고 싶다) 또는 -1(먹기 싫다) */
@@ -85,9 +78,9 @@ export type RoomState = {
   serverTime: string
   /** 남아 있는 메뉴(다른 메뉴에 합쳐진 것은 빠진다), 가나다순. 누가 냈는지는 없다 */
   menus: MenuItem[]
-  /** 지금 단계(제안, 합치기, 투표, 재투표)를 끝낸 사람 수 */
+  /** 지금 단계(제안, 메뉴 정리, 투표, 재투표)를 끝낸 사람 수 */
   doneCount: number
-  /** 합치기 그룹들(합치기 단계부터 생긴다) */
+  /** 메뉴 정리 기록들(제안이 끝날 때부터 생긴다) */
   mergeGroups: MergeGroup[]
   /** 지금 표를 줄 수 있는 메뉴. 투표면 남은 메뉴 전부, 재투표면 동점이었던 메뉴. 투표 중이 아니면 비어 있다 */
   voteCandidates: MenuItem[]
@@ -109,19 +102,17 @@ export type Me = {
   allGood: boolean
   /** 남아 있는 내 메뉴의 공개 번호. 메뉴가 없거나 다른 메뉴에 합쳐졌으면 null */
   menuId: string | null
-  /** 내 메뉴가 최종적으로 합쳐진 메뉴 이름 */
+  /** 내 메뉴가 최종적으로 들어간 메뉴 이름 */
   mergedInto: string | null
-  /** 내 답을 기다리는 합치기 그룹(자동 그룹이나 내가 받은 직접 요청)의 번호 */
-  pendingGroupId: string | null
-  /** 내가 보내고 상대의 답을 기다리는 직접 요청의 번호 */
-  sentGroupId: string | null
-  /** 지금 내가 직접 합치기를 요청할 수 있는 메뉴들의 번호 */
-  requestableMenuIds: string[]
+  /** 메뉴 정리 단계에서 다른 메뉴가 내 메뉴로 들어와 있는지. 그러면 내 메뉴는 다른 메뉴로 옮길 수 없다 */
+  menuJoined: boolean
+  /** 지금 내가 "이 메뉴로 하기"를 할 수 있는 메뉴들의 번호 */
+  mergeTargetIds: string[]
   /** 내가 이번 판(투표 또는 재투표)에 낸 투표지. 아직 내지 않았으면 null */
   ballot: Ballot | null
   /** 랜덤 선택에서 내가 뽑혀서 메뉴를 정해야 하는지. 본인에게만 온다 */
   picking: boolean
-  /** 지금 단계(제안, 합치기, 투표, 재투표)에서 할 일을 끝냈는지 */
+  /** 지금 단계(제안, 메뉴 정리, 투표, 재투표)에서 할 일을 끝냈는지 */
   done: boolean
 }
 

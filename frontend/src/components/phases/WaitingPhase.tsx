@@ -21,7 +21,7 @@ export function WaitingPhase({ me, phaseDurations, onStart }: Props) {
       <h2>단계별 시간</h2>
       <ul>
         <li>제안: {formatDuration(phaseDurations.proposalSeconds)}</li>
-        <li>합치기: {formatDuration(phaseDurations.mergeSeconds)}</li>
+        <li>메뉴 정리: {formatDuration(phaseDurations.mergeSeconds)}</li>
         <li>투표: {formatDuration(phaseDurations.voteSeconds)}</li>
         <li>랜덤 선택: {formatDuration(phaseDurations.randomPickSeconds)}</li>
       </ul>

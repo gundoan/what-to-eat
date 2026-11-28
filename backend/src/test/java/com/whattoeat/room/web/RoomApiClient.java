@@ -88,18 +88,13 @@ final class RoomApiClient {
 		return mockMvc.perform(get("/api/rooms/" + code).cookie(cookie));
 	}
 
-	ResultActions answerMerge(String code, Cookie cookie, String groupId, boolean agree) throws Exception {
-		return mockMvc.perform(put("/api/rooms/" + code + "/me/merge-answers/" + groupId).cookie(cookie)
-			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"agree\": " + agree + "}"));
-	}
-
 	ResultActions finishMerge(String code, Cookie cookie) throws Exception {
 		return mockMvc.perform(post("/api/rooms/" + code + "/me/merge-done").cookie(cookie));
 	}
 
-	ResultActions requestMerge(String code, Cookie cookie, String targetMenuId) throws Exception {
-		return mockMvc.perform(post("/api/rooms/" + code + "/me/merge-requests").cookie(cookie)
+	/** "이 메뉴로 하기": 내 메뉴를 targetMenuId 메뉴에 넣는다. */
+	ResultActions mergeInto(String code, Cookie cookie, String targetMenuId) throws Exception {
+		return mockMvc.perform(post("/api/rooms/" + code + "/me/merge-into").cookie(cookie)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"targetMenuId\": " + jsonString(targetMenuId) + "}"));
 	}
@@ -163,7 +158,7 @@ final class RoomApiClient {
 	}
 
 	/**
-	 * 각자 메뉴를 하나씩 내고 모두 "합치기 끝냄"을 눌러 투표 단계가 된 방을 만든다. 메뉴 이름은 겹치지 않게 넣는다.
+	 * 각자 메뉴를 하나씩 내고 모두 "정리 끝냄"을 눌러 투표 단계가 된 방을 만든다. 메뉴 이름은 겹치지 않게 넣는다.
 	 * menus[i]를 낸 사람이 person(i)이고, 첫 번째가 방장이다.
 	 */
 	VotingRoom votingRoom(String createBody, String... menus) throws Exception {

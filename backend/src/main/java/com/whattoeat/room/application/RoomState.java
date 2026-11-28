@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.List;
 
 import com.whattoeat.room.domain.MergeGroupKind;
-import com.whattoeat.room.domain.MergeGroupStatus;
 import com.whattoeat.room.domain.PhaseDurations;
 import com.whattoeat.room.domain.ResultReason;
 import com.whattoeat.room.domain.RoomStatus;
@@ -22,7 +21,7 @@ import com.whattoeat.room.domain.RoomStatus;
  * @param serverTime 이 상태를 만든 순간의 서버 시각. 화면이 휴대폰 시계와 서버 시계의 차이를 보정해 남은 시간을 계산한다
  * @param menus 남아 있는 메뉴(다른 메뉴에 합쳐진 것은 빠진다), 가나다순. 누가 냈는지는 없다
  * @param doneCount 지금 단계(제안, 합치기, 투표, 재투표)를 끝낸 사람 수. 그 밖의 단계에서는 0
- * @param mergeGroups 합치기 그룹들(합치기 단계부터 생긴다)
+ * @param mergeGroups 메뉴 정리 기록들(제안이 끝날 때부터 생긴다)
  * @param voteCandidates 지금 표를 줄 수 있는 메뉴(투표면 남은 메뉴 전부, 재투표면 동점이었던 메뉴). 투표 중이 아니면 비어 있다
  * @param voteScores 첫 투표의 메뉴별 점수(총점이 높은 순). 투표가 끝난 뒤에만 채운다. 투표 중에 보여주면, 누가 표를 낸 순간
  * 바뀐 점수로 그 사람이 어디에 표를 줬는지 짐작할 수 있어서다
@@ -49,14 +48,13 @@ public record RoomState(String code, RoomStatus status, PhaseDurations phaseDura
 	}
 
 	/**
-	 * @param kind AUTO(자동으로 묶은 그룹) 또는 DIRECT(직접 합치기 요청)
-	 * @param menus 그룹에 든 메뉴(합쳐져 사라진 메뉴 포함), 가나다순
-	 * @param targetMenuId 직접 요청에서 요청받은 메뉴의 번호. 나머지 하나가 요청한 메뉴다. 자동 그룹이면 null
-	 * @param representative 합쳐졌을 때 남은 대표 메뉴 이름. 아니면 null
-	 * @param answeredCount 답한 사람 수. 누가 어떻게 답했는지는 없다
+	 * 메뉴 정리 기록 하나: 메뉴 몇 개가 하나로 정리됐다. 누가 정리했는지는 없다.
+	 *
+	 * @param kind AUTO(이름이 같아서 정리함) 또는 DIRECT(누군가 "이 메뉴로 하기"를 함)
+	 * @param menus 정리된 메뉴(사라진 메뉴 포함), 가나다순
+	 * @param representative 정리되고 남은 메뉴. DIRECT면 "이 메뉴로 하기"로 고른 메뉴이고, 나머지 하나가 옮긴 메뉴다
 	 */
-	public record MergeGroupItem(String id, MergeGroupKind kind, MergeGroupStatus status, List<MenuItem> menus,
-			String targetMenuId, String representative, long answeredCount) {
+	public record MergeGroupItem(String id, MergeGroupKind kind, List<MenuItem> menus, MenuItem representative) {
 	}
 
 	/**

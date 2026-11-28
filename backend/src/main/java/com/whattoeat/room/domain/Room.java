@@ -96,12 +96,12 @@ public class Room {
 	/**
 	 * 제안 중 → 다음 단계. 메뉴 수에 따라 갈 곳이 다르다.
 	 * <ul>
-	 * <li>2개 이상: 합치기 중. 방장이 정한 합치기 시간만큼 타이머를 건다.</li>
+	 * <li>2개 이상: 메뉴 정리 중. 방장이 정한 메뉴 정리 시간만큼 타이머를 건다.</li>
 	 * <li>1개: 합칠 상대도 투표할 필요도 없으므로 바로 그 메뉴로 결정한다.</li>
 	 * <li>0개: 아무도 제안하지 않았으므로 랜덤 선택.</li>
 	 * </ul>
 	 *
-	 * @param menus 제안된 메뉴들
+	 * @param menus 이름이 같은 메뉴를 하나로 정리하고 남은 메뉴들
 	 */
 	public void finishProposal(List<Menu> menus, Instant now) {
 		requireStatus(RoomStatus.PROPOSING);
@@ -117,7 +117,7 @@ public class Room {
 	}
 
 	/**
-	 * 합치기 중 → 다음 단계. 남은 메뉴가 2개 이상이면 투표 중(투표 시간만큼 타이머), 합쳐져서 1개만 남았으면 투표 없이 결정한다.
+	 * 메뉴 정리 중 → 다음 단계. 남은 메뉴가 2개 이상이면 투표 중(투표 시간만큼 타이머), 합쳐져서 1개만 남았으면 투표 없이 결정한다.
 	 *
 	 * @param remainingMenus 다른 메뉴에 합쳐지지 않고 남은 메뉴들
 	 */

@@ -13,7 +13,7 @@ import com.whattoeat.IntegrationTest;
 import com.whattoeat.common.error.BusinessException;
 import com.whattoeat.common.error.ErrorCode;
 import com.whattoeat.room.application.RoomResults.CreatedRoom;
-import com.whattoeat.room.domain.MergeGroupStatus;
+import com.whattoeat.room.application.RoomState.MenuItem;
 import com.whattoeat.room.domain.PhaseDurations;
 import com.whattoeat.room.domain.Room;
 import com.whattoeat.room.domain.RoomStatus;
@@ -37,32 +37,7 @@ class MergeConcurrencyTest {
 	MergeService mergeService;
 
 	@Test
-	@DisplayName("그룹의 20명이 동시에 동의해도 결과가 바로 한 번 나와서, 대표 메뉴 하나만 남는다")
-	void everyoneAgreeingAtOnceMergesExactlyOnce() throws Exception {
-		MergingRoom room = mergingRoom(20, i -> "제육볶음");
-		String groupId = state(room).mergeGroups().getFirst().id();
-
-		List<Callable<Void>> answers = new ArrayList<>();
-		for (String token : room.tokens()) {
-			answers.add(() -> {
-				mergeService.answer(room.code(), token, groupId, true);
-				return null;
-			});
-		}
-		runAllAtOnce(answers); // 하나라도 실패하면 예외로 테스트가 실패한다
-
-		RoomState state = state(room);
-		assertThat(state.mergeGroups().getFirst().status()).isEqualTo(MergeGroupStatus.MERGED);
-		assertThat(state.menus()).hasSize(1);
-		long mergedOwners = room.tokens()
-			.stream()
-			.filter(token -> roomService.getRoom(room.code(), token).me().mergedInto() != null)
-			.count();
-		assertThat(mergedOwners).isEqualTo(19);
-	}
-
-	@Test
-	@DisplayName("50명이 동시에 합치기 끝냄을 눌러도 모두 성공하고, 투표 단계로 정확히 한 번 넘어간다")
+	@DisplayName("50명이 동시에 정리 끝냄을 눌러도 모두 성공하고, 투표 단계로 정확히 한 번 넘어간다")
 	void everyoneFinishingAtOnceMovesOnExactlyOnce() throws Exception {
 		MergingRoom room = mergingRoom(Room.MAX_PARTICIPANTS, i -> "메뉴" + i);
 
@@ -81,55 +56,64 @@ class MergeConcurrencyTest {
 	}
 
 	@Test
-	@DisplayName("10명이 같은 메뉴에 동시에 직접 합치기를 요청해도 하나만 성공하고, 나머지는 '진행 중인 합치기'로 거절된다")
-	void concurrentRequestsToSameMenuCreateOnlyOne() throws Exception {
+	@DisplayName("10명이 동시에 같은 메뉴로 '이 메뉴로 하기'를 해도 모두 성공하고, 그 메뉴 하나만 남는다")
+	void concurrentMovesIntoSameMenuAllSucceed() throws Exception {
 		MergingRoom room = mergingRoom(11, i -> "메뉴" + i);
-		String target = roomService.getRoom(room.code(), room.tokens().getFirst()).me().menuId();
-		AtomicInteger succeeded = new AtomicInteger();
-		AtomicInteger rejected = new AtomicInteger();
+		String target = menuIdOf(room, 0);
 
-		List<Callable<Void>> requests = new ArrayList<>();
+		List<Callable<Void>> moves = new ArrayList<>();
 		for (String token : room.tokens().subList(1, 11)) {
-			requests.add(requestCounting(room, token, target, succeeded, rejected));
+			moves.add(() -> {
+				mergeService.mergeInto(room.code(), token, target);
+				return null;
+			});
 		}
-		runAllAtOnce(requests);
+		runAllAtOnce(moves); // 하나라도 실패하면 예외로 테스트가 실패한다
 
-		assertThat(succeeded).hasValue(1);
-		assertThat(rejected).hasValue(9);
-		assertThat(state(room).mergeGroups()).hasSize(1);
+		RoomState state = state(room);
+		assertThat(state.menus()).extracting(MenuItem::id).containsExactly(target);
+		assertThat(state.mergeGroups()).hasSize(10);
 	}
 
 	@Test
-	@DisplayName("두 메뉴가 서로에게 동시에 직접 합치기를 요청해도 요청은 하나만 생긴다")
-	void crossRequestsCreateOnlyOne() throws Exception {
-		MergingRoom room = mergingRoom(2, i -> "메뉴" + i);
-		String first = roomService.getRoom(room.code(), room.tokens().get(0)).me().menuId();
-		String second = roomService.getRoom(room.code(), room.tokens().get(1)).me().menuId();
+	@DisplayName("두 사람이 동시에 서로의 메뉴로 '이 메뉴로 하기'를 해도 하나만 성공한다 (두 메뉴가 함께 사라지지 않는다)")
+	void crossMovesLetOnlyOneSucceed() throws Exception {
+		MergingRoom room = mergingRoom(3, i -> "메뉴" + i);
+		String first = menuIdOf(room, 0);
+		String second = menuIdOf(room, 1);
 		AtomicInteger succeeded = new AtomicInteger();
 		AtomicInteger rejected = new AtomicInteger();
 
-		runAllAtOnce(List.of(requestCounting(room, room.tokens().get(0), second, succeeded, rejected),
-				requestCounting(room, room.tokens().get(1), first, succeeded, rejected)));
+		runAllAtOnce(List.of(moveCounting(room, room.tokens().get(0), second, succeeded, rejected),
+				moveCounting(room, room.tokens().get(1), first, succeeded, rejected)));
 
 		assertThat(succeeded).hasValue(1);
 		assertThat(rejected).hasValue(1);
+		assertThat(state(room).menus()).hasSize(2);
 		assertThat(state(room).mergeGroups()).hasSize(1);
 	}
 
-	/** 요청을 보내고, 성공하면 succeeded를, "진행 중인 합치기"로 거절되면 rejected를 센다. 다른 예외는 테스트를 실패시킨다. */
-	private Callable<Void> requestCounting(MergingRoom room, String token, String target, AtomicInteger succeeded,
+	/**
+	 * 옮기고, 성공하면 succeeded를, "다른 메뉴가 들어와 있다"로 거절되면 rejected를 센다. 다른 예외는 테스트를 실패시킨다.
+	 * 방을 잠그고 차례로 처리하므로, 먼저 된 쪽 때문에 뒤의 쪽 메뉴에는 이미 다른 메뉴가 들어와 있다.
+	 */
+	private Callable<Void> moveCounting(MergingRoom room, String token, String target, AtomicInteger succeeded,
 			AtomicInteger rejected) {
 		return () -> {
 			try {
-				mergeService.request(room.code(), token, target);
+				mergeService.mergeInto(room.code(), token, target);
 				succeeded.incrementAndGet();
 			}
 			catch (BusinessException e) {
-				assertThat(e.errorCode()).isEqualTo(ErrorCode.MENU_BUSY);
+				assertThat(e.errorCode()).isEqualTo(ErrorCode.MENU_HAS_JOINERS);
 				rejected.incrementAndGet();
 			}
 			return null;
 		};
+	}
+
+	private String menuIdOf(MergingRoom room, int person) {
+		return roomService.getRoom(room.code(), room.tokens().get(person)).me().menuId();
 	}
 
 	/** people명이 각자 메뉴를 내서 합치기 단계가 된 방. 첫 번째 토큰이 방장이다. */

@@ -85,7 +85,7 @@ public class Menu {
 		this.updatedAt = now;
 	}
 
-	/** 합치기 그룹에서 대표 메뉴로 뽑히지 않은 메뉴를 대표 메뉴에 합친다. */
+	/** 이 메뉴를 남는 메뉴(representative)에 합친다. 정리 기록({@link MergeGroup})을 만들 때만 부른다. */
 	public void mergeInto(Menu representative) {
 		if (mergedInto != null) {
 			throw new IllegalStateException("메뉴 " + publicId + "은 이미 다른 메뉴에 합쳐졌다");
@@ -103,7 +103,8 @@ public class Menu {
 
 	/**
 	 * 이 메뉴가 최종적으로 들어간 메뉴. 합쳐지지 않았으면 자기 자신이다.
-	 * 대표 메뉴도 나중에 직접 합치기로 다른 메뉴에 합쳐질 수 있어서(A → B, 다시 B → C), 끝까지 따라간다.
+	 * 지금은 다른 메뉴가 들어와 있는 메뉴를 옮길 수 없어서(A → B 뒤에 B → C는 안 됨) 한 번만 따라가면 된다.
+	 * 그래도 그 규칙이 생기기 전의 기록(A → B → C)까지 읽을 수 있게 끝까지 따라간다.
 	 * 남아 있는 메뉴끼리만 합칠 수 있으므로 고리가 생기지 않는다.
 	 */
 	public Menu finalMenu() {

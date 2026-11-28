@@ -41,7 +41,7 @@ public class Participant {
 	@Column(nullable = false)
 	private boolean proposalAllGood;
 
-	/** 합치기 단계에서 "합치기 끝냄"을 눌렀는지. */
+	/** 합치기 단계에서 "정리 끝냄"을 눌렀는지. */
 	@Column(nullable = false)
 	private boolean mergeDone;
 
@@ -97,7 +97,7 @@ public class Participant {
 		return switch (phase) {
 			// 메뉴를 냈거나 "다 좋음"을 눌렀다.
 			case PROPOSING -> myMenu != null || proposalAllGood;
-			// "합치기 끝냄"을 눌렀거나, 합칠 메뉴가 없다(제안하지 않았거나, 메뉴가 합쳐져서 사라졌다).
+			// "정리 끝냄"을 눌렀거나, 합칠 메뉴가 없다(제안하지 않았거나, 메뉴가 합쳐져서 사라졌다).
 			case MERGING -> mergeDone || myMenu == null || myMenu.isMerged();
 			// 이번 판에 표를 냈거나 "다 좋음"을 눌렀다(둘 다 투표지를 낸 것이다).
 			case VOTING, REVOTING -> myBallot != null;

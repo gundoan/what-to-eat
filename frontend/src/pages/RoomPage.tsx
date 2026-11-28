@@ -12,7 +12,7 @@ import type { RoomStatus } from '../types/room'
 const STATUS_LABELS: Record<RoomStatus, string> = {
   WAITING: '대기 중',
   PROPOSING: '메뉴 제안 중',
-  MERGING: '합치기 중',
+  MERGING: '메뉴 정리 중',
   VOTING: '투표 중',
   REVOTING: '재투표 중',
   RANDOM_PICK: '랜덤 선택',
