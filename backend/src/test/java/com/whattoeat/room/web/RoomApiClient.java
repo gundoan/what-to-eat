@@ -88,18 +88,13 @@ final class RoomApiClient {
 		return mockMvc.perform(get("/api/rooms/" + code).cookie(cookie));
 	}
 
-	ResultActions answerMerge(String code, Cookie cookie, String groupId, boolean agree) throws Exception {
-		return mockMvc.perform(put("/api/rooms/" + code + "/me/merge-answers/" + groupId).cookie(cookie)
-			.contentType(MediaType.APPLICATION_JSON)
-			.content("{\"agree\": " + agree + "}"));
-	}
-
 	ResultActions finishMerge(String code, Cookie cookie) throws Exception {
 		return mockMvc.perform(post("/api/rooms/" + code + "/me/merge-done").cookie(cookie));
 	}
 
-	ResultActions requestMerge(String code, Cookie cookie, String targetMenuId) throws Exception {
-		return mockMvc.perform(post("/api/rooms/" + code + "/me/merge-requests").cookie(cookie)
+	/** "이 메뉴로 하기": 내 메뉴를 targetMenuId 메뉴에 넣는다. */
+	ResultActions mergeInto(String code, Cookie cookie, String targetMenuId) throws Exception {
+		return mockMvc.perform(post("/api/rooms/" + code + "/me/merge-into").cookie(cookie)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"targetMenuId\": " + jsonString(targetMenuId) + "}"));
 	}

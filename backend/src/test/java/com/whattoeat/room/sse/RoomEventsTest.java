@@ -199,8 +199,8 @@ class RoomEventsTest {
 	}
 
 	@Test
-	@DisplayName("직접 합치기 요청을 받으면, 받은 사람의 SSE로 바로 질문이 온다")
-	void targetReceivesRequestThroughSse() throws Exception {
+	@DisplayName("누가 내 메뉴로 '이 메뉴로 하기'를 하면, 내 SSE로 바로 바뀐 상태가 온다(누가 했는지는 없다)")
+	void targetSeesMergeThroughSse() throws Exception {
 		HttpResponse<String> created = post("/api/rooms", null);
 		String code = codeOf(created.body());
 		String hostCookie = cookieOf(created);
@@ -214,14 +214,17 @@ class RoomEventsTest {
 		try (SseTestConnection guestEvents = connect(code, guestCookie)) {
 			guestEvents.nextEventData(RoomEventBroadcaster.ROOM_EVENT, WAIT);
 
-			assertThat(send("POST", "/api/rooms/" + code + "/me/merge-requests", hostCookie,
+			assertThat(send("POST", "/api/rooms/" + code + "/me/merge-into", hostCookie,
 					"{\"targetMenuId\": \"" + guestMenuId + "\"}")
 				.statusCode()).isEqualTo(200);
 
 			String received = guestEvents.nextEventData(RoomEventBroadcaster.ROOM_EVENT, WAIT);
 			assertThat(JsonPath.<String>read(received, "$.room.mergeGroups[0].kind")).isEqualTo("DIRECT");
-			assertThat(JsonPath.<String>read(received, "$.me.pendingGroupId"))
-				.isEqualTo(JsonPath.read(received, "$.room.mergeGroups[0].id"));
+			assertThat(JsonPath.<String>read(received, "$.room.mergeGroups[0].representative")).isEqualTo("제육볶음");
+			assertThat(JsonPath.<List<String>>read(received, "$.room.menus[*].name")).containsExactly("제육볶음");
+			// 내 메뉴는 그대로 남아 있고, 나에게 묻는 것은 없다.
+			assertThat(JsonPath.<String>read(received, "$.me.menuId")).isEqualTo(guestMenuId);
+			assertThat(JsonPath.<Boolean>read(received, "$.me.done")).isFalse();
 		}
 	}
 

@@ -323,8 +323,8 @@ class RoomApiTest {
 			assertThat(roomState).containsOnlyKeys("code", "status", "phaseDurations", "participantCount",
 					"connectedCount", "phaseEndsAt", "serverTime", "menus", "doneCount", "mergeGroups", "voteCandidates",
 					"voteScores", "revoteScores", "pickTurn", "result");
-			assertThat(me).containsOnlyKeys("host", "proposal", "allGood", "menuId", "mergedInto", "pendingGroupId",
-					"sentGroupId", "requestableMenuIds", "ballot", "picking", "done");
+			assertThat(me).containsOnlyKeys("host", "proposal", "allGood", "menuId", "mergedInto", "mergeTargetIds",
+					"ballot", "picking", "done");
 		}
 
 	}

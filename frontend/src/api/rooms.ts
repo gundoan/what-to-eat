@@ -51,19 +51,11 @@ export function allGood(code: string): Promise<RoomView> {
   return request(`${roomPath(code)}/me/all-good`, { method: 'POST' })
 }
 
-/** 직접 합치기 요청: 내 메뉴를 targetMenuId 메뉴에 합치자고 요청한다. 받아들여지면 그 메뉴가 대표로 남는다. */
-export function requestMerge(code: string, targetMenuId: string): Promise<RoomView> {
-  return request(`${roomPath(code)}/me/merge-requests`, {
+/** "이 메뉴로 하기": 내 메뉴를 다른 메뉴(targetMenuId)에 넣는다. 상대에게 묻지 않고 바로 되고, 되돌릴 수 없다. */
+export function mergeInto(code: string, targetMenuId: string): Promise<RoomView> {
+  return request(`${roomPath(code)}/me/merge-into`, {
     method: 'POST',
     body: JSON.stringify({ targetMenuId }),
-  })
-}
-
-/** 합치기 질문에 답한다(agree가 true면 합치기). 한 번 답하면 바꿀 수 없다. */
-export function answerMerge(code: string, groupId: string, agree: boolean): Promise<RoomView> {
-  return request(`${roomPath(code)}/me/merge-answers/${encodeURIComponent(groupId)}`, {
-    method: 'PUT',
-    body: JSON.stringify({ agree }),
   })
 }
 

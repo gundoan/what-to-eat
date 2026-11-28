@@ -22,7 +22,7 @@ import com.whattoeat.room.domain.Menu;
 import com.whattoeat.room.domain.MenuRepository;
 import com.whattoeat.room.domain.MergeGroup;
 import com.whattoeat.room.domain.MergeGroupRepository;
-import com.whattoeat.room.domain.MergeRequestRules;
+import com.whattoeat.room.domain.MergeRules;
 import com.whattoeat.room.domain.Participant;
 import com.whattoeat.room.domain.ParticipantRepository;
 import com.whattoeat.room.domain.PickTurn;
@@ -106,13 +106,13 @@ class RoomStateAssembler {
 					ballotByParticipantId.get(participant.getId())))
 			.count();
 		RoomState state = new RoomState(room.getCode(), status, room.getPhaseDurations(), participants.size(),
-				connectedCount(room, alsoConnected), room.getPhaseEndsAt(), clock.instant(), items(remaining), doneCount, groupItems(groups, menus),
-				voteCandidates(status, remaining, revoteCandidates), firstRoundScores(status, remaining, firstRound),
+				connectedCount(room, alsoConnected), room.getPhaseEndsAt(), clock.instant(), items(remaining), doneCount,
+				groupItems(groups, menus), voteCandidates(status, remaining, revoteCandidates),
+				firstRoundScores(status, remaining, firstRound),
 				revoteScores(room, revoteCandidates, revote), activeTurn.map(PickTurn::getTurnNumber).orElse(null),
 				result(room));
 
-		MeFactory meFactory = new MeFactory(status, groups, remaining, MergeRequestRules.of(participants, groups),
-				activeTurn.orElse(null));
+		MeFactory meFactory = new MeFactory(status, remaining, MergeRules.of(participants), activeTurn.orElse(null));
 		Map<Long, Me> meByParticipantId = new HashMap<>();
 		for (Participant participant : participants) {
 			meByParticipantId.put(participant.getId(), meFactory.me(participant,
@@ -213,41 +213,23 @@ class RoomStateAssembler {
 		return new MenuItem(menu.getPublicId(), menu.getName());
 	}
 
-	/** 참여자마다의 "나" 정보를 만든다. 방 전체에서 한 번만 계산하면 되는 것(그룹별 대기, 요청 규칙)을 미리 들고 있다. */
+	/** 참여자마다의 "나" 정보를 만든다. 방 전체에서 한 번만 계산하면 되는 것("이 메뉴로 하기" 규칙)을 미리 들고 있다. */
 	private static final class MeFactory {
 
 		private final RoomStatus status;
 
 		private final List<Menu> remaining;
 
-		private final MergeRequestRules requestRules;
+		private final MergeRules mergeRules;
 
 		/** 랜덤 선택에서 지금 정하는 중인 차례. 랜덤 선택이 아니면 null */
 		private final PickTurn activeTurn;
 
-		/** 메뉴 번호 → 그 메뉴를 낸 사람의 답을 기다리는 그룹 번호 */
-		private final Map<Long, String> waitingGroupIdByMenuId = new HashMap<>();
-
-		/** 메뉴 번호 → 그 메뉴를 낸 사람이 보내고 답을 기다리는 직접 요청 번호 */
-		private final Map<Long, String> sentGroupIdByMenuId = new HashMap<>();
-
-		MeFactory(RoomStatus status, List<MergeGroup> groups, List<Menu> remaining, MergeRequestRules requestRules,
-				PickTurn activeTurn) {
+		MeFactory(RoomStatus status, List<Menu> remaining, MergeRules mergeRules, PickTurn activeTurn) {
 			this.status = status;
 			this.remaining = remaining;
-			this.requestRules = requestRules;
+			this.mergeRules = mergeRules;
 			this.activeTurn = activeTurn;
-			// 한 메뉴는 결과가 안 나온 그룹에 많아야 하나 들어 있어서, 메뉴 하나에 그룹 번호 하나다.
-			for (MergeGroup group : groups) {
-				for (Menu menu : group.getWaitingMenus()) {
-					waitingGroupIdByMenuId.put(menu.getId(), group.getPublicId());
-				}
-				for (Menu menu : group.getMenus()) {
-					if (group.isSentBy(menu)) {
-						sentGroupIdByMenuId.put(menu.getId(), group.getPublicId());
-					}
-				}
-			}
 		}
 
 		Me me(Participant participant, Menu myMenu, Ballot myBallot) {
@@ -255,9 +237,8 @@ class RoomStateAssembler {
 			boolean merged = proposed && myMenu.isMerged();
 			return new Me(participant.isHost(), proposed ? myMenu.getName() : null, participant.isProposalAllGood(),
 					proposed && !merged ? myMenu.getPublicId() : null, merged ? myMenu.finalMenu().getName() : null,
-					proposed ? waitingGroupIdByMenuId.get(myMenu.getId()) : null,
-					proposed ? sentGroupIdByMenuId.get(myMenu.getId()) : null, requestableMenuIds(participant, myMenu),
-					ballotItem(myBallot), activeTurn != null && activeTurn.isFor(participant),
+					mergeTargetIds(participant, myMenu), ballotItem(myBallot),
+					activeTurn != null && activeTurn.isFor(participant),
 					participant.hasFinished(status, myMenu, myBallot));
 		}
 
@@ -272,15 +253,12 @@ class RoomStateAssembler {
 			return new BallotItem(ballot.isAllGood(), votes);
 		}
 
-		/** 직접 합치기는 합치기 단계에서만 할 수 있다. 버튼을 켤 메뉴는 요청 API와 같은 규칙으로 고른다. */
-		private List<String> requestableMenuIds(Participant participant, Menu myMenu) {
+		/** "이 메뉴로 하기"는 합치기 단계에서만 할 수 있다. 버튼을 켤 메뉴는 API와 같은 규칙으로 고른다. */
+		private List<String> mergeTargetIds(Participant participant, Menu myMenu) {
 			if (status != RoomStatus.MERGING) {
 				return List.of();
 			}
-			return requestRules.requestableTargets(participant, myMenu, remaining)
-				.stream()
-				.map(Menu::getPublicId)
-				.toList();
+			return mergeRules.targets(participant, myMenu, remaining).stream().map(Menu::getPublicId).toList();
 		}
 
 	}

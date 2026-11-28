@@ -119,19 +119,35 @@ public class MergeGroup {
 	 */
 	public static MergeGroup sameMenus(Room room, List<Menu> menus, RandomGenerator random, Instant now) {
 		MergeGroup group = auto(room, menus, now);
-		menus.forEach(menu -> group.answer(menu, true, now));
-		group.resolve(random, now);
+		group.mergeAllInto(menus.get(random.nextInt(menus.size())), now);
 		return group;
 	}
 
 	/**
-	 * 직접 합치기 요청. 요청한 사람은 요청하면서 이미 "합치기"에 동의한 것이라, 요청받은 사람의 답만 기다린다.
-	 * 요청을 보낼 수 있는지는 {@link MergeRequestRules}로 먼저 확인해야 한다.
+	 * "이 메뉴로 하기": mover 메뉴를 target 메뉴에 넣는다. target이 남고, mover는 사라진다.
+	 * 내 메뉴를 내려놓고 상대 메뉴로 하겠다는 것이라, 상대에게 묻지 않고 바로 된다.
+	 * 할 수 있는지는 {@link MergeRules}로 먼저 확인해야 한다.
 	 */
-	public static MergeGroup direct(Room room, Menu requester, Menu target, Instant now) {
-		MergeGroup request = new MergeGroup(room, MergeGroupKind.DIRECT, List.of(requester, target), target, now);
-		request.answer(requester, true, now);
-		return request;
+	public static MergeGroup moveInto(Room room, Menu mover, Menu target, Instant now) {
+		MergeGroup group = new MergeGroup(room, MergeGroupKind.DIRECT, List.of(mover, target), target, now);
+		group.mergeAllInto(target, now);
+		return group;
+	}
+
+	/**
+	 * representative 하나만 남기고 나머지 메뉴를 모두 거기에 넣는다. 묻지 않고 정리한 것이라 모두 동의한 것으로 적는다.
+	 * 이름은 다시 정하지 않고 남는 메뉴의 원래 이름을 쓴다(같은 제육이라도 가게마다 맛이 다르니까).
+	 */
+	private void mergeAllInto(Menu representative, Instant now) {
+		for (MergeGroupMember member : members) {
+			member.answer(MergeAnswer.AGREED, now);
+			if (!member.getMenu().getId().equals(representative.getId())) {
+				member.getMenu().mergeInto(representative);
+			}
+		}
+		this.representative = representative;
+		this.status = MergeGroupStatus.MERGED;
+		this.resolvedAt = now;
 	}
 
 	/**

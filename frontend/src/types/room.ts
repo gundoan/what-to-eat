@@ -109,14 +109,10 @@ export type Me = {
   allGood: boolean
   /** 남아 있는 내 메뉴의 공개 번호. 메뉴가 없거나 다른 메뉴에 합쳐졌으면 null */
   menuId: string | null
-  /** 내 메뉴가 최종적으로 합쳐진 메뉴 이름 */
+  /** 내 메뉴가 최종적으로 들어간 메뉴 이름 */
   mergedInto: string | null
-  /** 내 답을 기다리는 합치기 그룹(자동 그룹이나 내가 받은 직접 요청)의 번호 */
-  pendingGroupId: string | null
-  /** 내가 보내고 상대의 답을 기다리는 직접 요청의 번호 */
-  sentGroupId: string | null
-  /** 지금 내가 직접 합치기를 요청할 수 있는 메뉴들의 번호 */
-  requestableMenuIds: string[]
+  /** 지금 내가 "이 메뉴로 하기"를 할 수 있는 메뉴들의 번호 */
+  mergeTargetIds: string[]
   /** 내가 이번 판(투표 또는 재투표)에 낸 투표지. 아직 내지 않았으면 null */
   ballot: Ballot | null
   /** 랜덤 선택에서 내가 뽑혀서 메뉴를 정해야 하는지. 본인에게만 온다 */

@@ -55,11 +55,4 @@ class MergePhase {
 		}
 	}
 
-	/** 그룹 안의 모두가 답했으면 단계가 끝나기를 기다리지 않고 바로 결과를 낸다. */
-	void resolveIfEveryoneAnswered(MergeGroup group, Instant now) {
-		if (group.isEveryoneAnswered()) {
-			group.resolve(random, now);
-		}
-	}
-
 }

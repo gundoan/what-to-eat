@@ -13,17 +13,14 @@ public record RoomView(RoomState room, Me me) {
 	 * @param proposal 내가 제안한 메뉴 이름(합쳐졌어도 원래 이름). 제안하지 않았으면 null
 	 * @param allGood 제안 단계에서 내가 "다 좋음"을 눌렀는지
 	 * @param menuId 남아 있는 내 메뉴의 공개 번호. 메뉴가 없거나 다른 메뉴에 합쳐졌으면 null
-	 * @param mergedInto 내 메뉴가 최종적으로 합쳐진 메뉴 이름. 합쳐지지 않았으면 null
-	 * @param pendingGroupId 내 답을 기다리는 합치기 그룹(자동 그룹이나 내가 받은 직접 요청)의 번호. 없으면 null
-	 * @param sentGroupId 내가 보내고 상대의 답을 기다리는 직접 요청의 번호. 없으면 null
-	 * @param requestableMenuIds 지금 내가 직접 합치기를 요청할 수 있는 메뉴들의 번호
+	 * @param mergedInto 내 메뉴가 최종적으로 들어간 메뉴 이름. 들어가지 않았으면 null
+	 * @param mergeTargetIds 지금 내가 "이 메뉴로 하기"를 할 수 있는 메뉴들의 번호
 	 * @param ballot 내가 이번 판(투표 또는 재투표)에 낸 투표지. 아직 내지 않았으면 null
 	 * @param picking 랜덤 선택에서 내가 뽑혀서 메뉴를 정해야 하는지. 본인에게만 알려준다
 	 * @param done 내가 지금 단계(제안, 합치기, 투표, 재투표)에서 할 일을 끝냈는지
 	 */
 	public record Me(boolean host, String proposal, boolean allGood, String menuId, String mergedInto,
-			String pendingGroupId, String sentGroupId, List<String> requestableMenuIds, BallotItem ballot,
-			boolean picking, boolean done) {
+			List<String> mergeTargetIds, BallotItem ballot, boolean picking, boolean done) {
 	}
 
 	/**
