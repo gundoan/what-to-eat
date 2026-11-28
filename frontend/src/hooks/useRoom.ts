@@ -36,7 +36,7 @@ export type RoomActions = {
   allGood: () => void
   /** "이 메뉴로 하기": 내 메뉴를 다른 메뉴에 넣는다. 상대에게 묻지 않고 바로 된다 */
   mergeInto: (targetMenuId: string) => void
-  /** "합치기 끝냄" */
+  /** "정리 끝냄" */
   finishMerge: () => void
   /** 표(1~2개)를 낸다 */
   submitVotes: (votes: Vote[]) => void
@@ -57,7 +57,7 @@ export function useRoom(code: string) {
   const [actionError, setActionError] = useState<string | null>(null)
   // 답이 오기 전에 같은 버튼을 또 누르면(빨리 두 번 누르기) 두 번째는 보내지 않는다. 확인창이 없어서 두 번 누르기 쉽고,
   // 그러면 두 번째 요청이 "이미 투표했습니다" 같은 이유로 거절되어 오류처럼 보인다.
-  // 다른 버튼은 막지 않는다. 방장이 "합치기 끝냄"을 누르고 바로 "다음 단계로"를 누르는 것처럼, 이어서 누르는 것은 정상이다.
+  // 다른 버튼은 막지 않는다. 방장이 "정리 끝냄"을 누르고 바로 "다음 단계로"를 누르는 것처럼, 이어서 누르는 것은 정상이다.
   const sending = useRef(new Set<keyof RoomActions>())
 
   useEffect(() => {

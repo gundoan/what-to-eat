@@ -9,7 +9,7 @@ type Props = {
 }
 
 /**
- * 합치기 단계의 남은 메뉴 목록. 내 메뉴를 넣을 수 있는 메뉴 옆에 "이 메뉴로 하기" 버튼이 있고, 누르면 바로 된다.
+ * 메뉴 정리 단계의 남은 메뉴 목록. 내 메뉴를 넣을 수 있는 메뉴 옆에 "이 메뉴로 하기" 버튼이 있고, 누르면 바로 된다.
  * 내 메뉴를 내려놓는 것이라 상대에게 묻지 않는다. 되돌릴 수 없다는 것은 위 안내에 적어 둔다.
  */
 export function MergeMenuList({ menus, myMenuId, targetIds, onMergeInto }: Props) {

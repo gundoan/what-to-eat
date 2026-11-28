@@ -22,7 +22,7 @@ export function HomePage() {
           onChange={(seconds) => setDuration('proposalSeconds', seconds)}
         />
         <DurationSelect
-          label="합치기"
+          label="메뉴 정리"
           value={durations.mergeSeconds}
           onChange={(seconds) => setDuration('mergeSeconds', seconds)}
         />

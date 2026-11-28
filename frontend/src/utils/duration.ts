@@ -6,7 +6,7 @@ import type { PhaseDurations, RoomStatus } from '../types/room'
 /** "제한 없음". 이 단계는 시간이 다 되는 일 없이, 모두 끝내거나 방장이 넘길 때만 넘어간다. */
 export const NO_LIMIT = 0
 
-/** 방 만들기 화면에 처음 골라져 있는 시간. 제안, 합치기, 투표(재투표도)는 5분, 랜덤 선택은 1분이다(백엔드 기본값과 같다). */
+/** 방 만들기 화면에 처음 골라져 있는 시간. 제안, 메뉴 정리, 투표(재투표도)는 5분, 랜덤 선택은 1분이다(백엔드 기본값과 같다). */
 export const DEFAULT_PROPOSAL_SECONDS = 300
 export const DEFAULT_MERGE_SECONDS = 300
 export const DEFAULT_VOTE_SECONDS = 300

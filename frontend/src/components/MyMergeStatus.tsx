@@ -5,7 +5,7 @@ type Props = {
   onFinish: () => void
 }
 
-/** 합치기 단계에서 내 메뉴가 어떻게 됐는지와 "합치기 끝냄" 버튼. */
+/** 메뉴 정리 단계에서 내 메뉴가 어떻게 됐는지와 "정리 끝냄" 버튼. */
 export function MyMergeStatus({ me, onFinish }: Props) {
   if (me.proposal === null) {
     return <p>메뉴를 내지 않아서 할 일이 없어요. 투표를 기다려 주세요.</p>
@@ -18,13 +18,13 @@ export function MyMergeStatus({ me, onFinish }: Props) {
     )
   }
   if (me.done) {
-    return <p>합치기를 끝냈어요. 다른 사람을 기다리는 중이에요.</p>
+    return <p>정리를 끝냈어요. 다른 사람을 기다리는 중이에요.</p>
   }
   return (
     <section>
       <p className="hint">더 옮길 생각이 없으면 눌러 주세요.</p>
       <button type="button" onClick={onFinish}>
-        합치기 끝냄
+        정리 끝냄
       </button>
     </section>
   )

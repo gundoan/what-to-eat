@@ -78,7 +78,7 @@ export type RoomState = {
   serverTime: string
   /** 남아 있는 메뉴(다른 메뉴에 합쳐진 것은 빠진다), 가나다순. 누가 냈는지는 없다 */
   menus: MenuItem[]
-  /** 지금 단계(제안, 합치기, 투표, 재투표)를 끝낸 사람 수 */
+  /** 지금 단계(제안, 메뉴 정리, 투표, 재투표)를 끝낸 사람 수 */
   doneCount: number
   /** 메뉴 정리 기록들(제안이 끝날 때부터 생긴다) */
   mergeGroups: MergeGroup[]
@@ -104,7 +104,7 @@ export type Me = {
   menuId: string | null
   /** 내 메뉴가 최종적으로 들어간 메뉴 이름 */
   mergedInto: string | null
-  /** 합치기 단계에서 다른 메뉴가 내 메뉴로 들어와 있는지. 그러면 내 메뉴는 다른 메뉴로 옮길 수 없다 */
+  /** 메뉴 정리 단계에서 다른 메뉴가 내 메뉴로 들어와 있는지. 그러면 내 메뉴는 다른 메뉴로 옮길 수 없다 */
   menuJoined: boolean
   /** 지금 내가 "이 메뉴로 하기"를 할 수 있는 메뉴들의 번호 */
   mergeTargetIds: string[]
@@ -112,7 +112,7 @@ export type Me = {
   ballot: Ballot | null
   /** 랜덤 선택에서 내가 뽑혀서 메뉴를 정해야 하는지. 본인에게만 온다 */
   picking: boolean
-  /** 지금 단계(제안, 합치기, 투표, 재투표)에서 할 일을 끝냈는지 */
+  /** 지금 단계(제안, 메뉴 정리, 투표, 재투표)에서 할 일을 끝냈는지 */
   done: boolean
 }
 
