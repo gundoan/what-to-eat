@@ -24,10 +24,20 @@ spring:
     # Spring이 직접 내는 에러(잘못된 주소 등)도 우리 에러와 같은 ProblemDetail 형식으로 응답한다.
     problemdetails:
       enabled: true
+  web:
+    resources:
+      cache:
+        # 배포용 이미지에 들어간 프론트 파일(index.html 등)은 브라우저가 매번 서버에서 새로 받게 한다.
+        # 이름에 해시가 들어간 assets/ 파일은 StaticResourceConfig가 따로 1년 동안 저장하게 한다.
+        cachecontrol:
+          no-cache: true
+        # 파일 수정 시각(Last-Modified)으로 "바뀌었나?"를 묻지 않게 한다. Gradle 9는 같은 코드면 같은 jar가 나오도록
+        # jar 안 파일의 시각을 모두 같은 값으로 고정해서, 새로 배포해도 시각이 그대로라 "안 바뀌었다(304)"로 답하게 된다.
+        use-last-modified: false
   task:
     scheduling:
       pool:
-        # 단계 타이머(1초마다)와 SSE 하트비트(25초마다)가 서로를 기다리지 않게 스레드를 2개 둔다.
+        # 단계 타이머(1초마다)와 SSE 하트비트(10초마다)가 서로를 기다리지 않게 스레드를 2개 둔다.
         size: 2
 
 app:

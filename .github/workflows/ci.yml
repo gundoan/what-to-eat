@@ -46,3 +46,35 @@ jobs:
         run: |
           if [ -e dist/dev-board.html ]; then echo "배포용 빌드에 dev-board.html이 들어 있다"; exit 1; fi
           if grep -rqF 'p\/\d+' dist; then echo "배포용 빌드에 칸 주소 처리 코드가 들어 있다"; exit 1; fi
+
+  deploy-image:
+    name: 배포용 구성 확인
+    runs-on: ubuntu-latest
+    # 배포용 구성(compose.prod.yaml: 앱, MySQL, Caddy)을 GitHub 서버에서 실제로 띄워서, 화면과 API가 HTTPS로 응답하는지 본다.
+    # 값은 이 확인에서만 쓰는 가짜 비밀번호다. 실제 비밀번호는 배포 서버의 .env에만 있다.
+    env:
+      DB_NAME: whattoeat
+      DB_USERNAME: whattoeat
+      DB_PASSWORD: ci-only-password
+      DB_ROOT_PASSWORD: ci-only-root-password
+    steps:
+      - uses: actions/checkout@v7
+      - name: 배포용 구성으로 띄우기
+        run: docker compose -f compose.prod.yaml up -d --build --wait
+      # 주소가 localhost라서 Caddy가 스스로 만든 인증서를 쓴다. 그래서 curl에 -k(인증서 확인 건너뛰기)를 준다.
+      - name: 앱이 뜰 때까지 기다리기
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsk https://localhost/actuator/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "60초 안에 앱이 뜨지 않았다"; exit 1
+      - name: 화면과 API가 HTTPS로 응답하는지 확인
+        run: |
+          curl -fsk https://localhost/ | grep -q '<div id="root"></div>'
+          curl -fsk https://localhost/rooms/AbCdE12345 | grep -q '<div id="root"></div>'
+          curl -fsk -X POST -H 'Content-Type: application/json' -d '{}' https://localhost/api/rooms | grep -q '"code"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = "308"
+      - name: 실패하면 로그 보기
+        if: failure()
+        run: docker compose -f compose.prod.yaml logs

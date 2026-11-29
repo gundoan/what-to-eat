@@ -1,0 +1,19 @@
+# Docker 이미지를 만들 때 Docker에 보낼 파일을 고른다.
+# 처음에 모두 빼고(*) 빌드에 필요한 것만 다시 넣는다. 그래야 비밀 정보(.env)나 개인 파일이 실수로 이미지에 들어가지 않는다.
+*
+
+!backend/gradlew
+!backend/gradle
+!backend/build.gradle
+!backend/settings.gradle
+!backend/src/main
+
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/tsconfig.app.json
+!frontend/tsconfig.node.json
+!frontend/vite.config.ts
+!frontend/public
+!frontend/src

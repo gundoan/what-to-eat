@@ -1,0 +1,15 @@
+# Caddy: 앱 앞에서 요청을 먼저 받아 앱(app:8080)으로 넘겨 주는 "문지기"(리버스 프록시).
+# HTTPS 암호화는 여기서 풀고, 앱에는 평범한 HTTP 요청으로 넘긴다.
+#
+# 주소(SITE_ADDRESS)가 도메인이면 Let's Encrypt에서 HTTPS 인증서를 자동으로 받고, 만료되기 전에 자동으로 갱신한다.
+# localhost이면 Caddy가 스스로 만든 인증서를 쓴다(로컬 리허설용. 브라우저가 "안전하지 않음" 경고를 띄운다).
+# 실시간 갱신(SSE) 응답은 Caddy가 알아보고 모아 두지 않고 바로바로 넘긴다. 그래서 따로 설정하지 않는다.
+
+{$SITE_ADDRESS} {
+	# 화면 파일과 API 응답을 압축해서 보낸다(휴대폰에서 빨리 열리게).
+	# 실시간 갱신(SSE) 연결은 압축하면 모아서 보내느라 늦게 도착할 수 있어서 뺀다.
+	@compressible not path /api/rooms/*/events
+	encode @compressible zstd gzip
+
+	reverse_proxy app:8080
+}

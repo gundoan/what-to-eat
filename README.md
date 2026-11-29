@@ -2,7 +2,7 @@
 
 단체(회사, 동아리, 친구 모임)에서 메뉴를 고를 때, 익명으로 메뉴를 제안하고 +1/-1로 투표해서 정하는 웹 서비스입니다.
 
-> MVP(기능 1~5)를 모두 만들었습니다. 다음 순서는 배포 → 실제 휴대폰으로 확인 → 디자인 → 기능 6(AI 비슷한 메뉴 표시)입니다.
+> MVP(기능 1~5)를 모두 만들었고, 지금은 배포를 준비하고 있습니다. 다음 순서는 배포 → 실제 휴대폰으로 확인 → 디자인 → 기능 6(AI 비슷한 메뉴 표시)입니다.
 
 ## 주요 기능
 
@@ -46,7 +46,7 @@
 | DB | MySQL 9.7, Flyway (테이블 변경 이력 관리) |
 | 테스트 | JUnit 6, Testcontainers (테스트할 때 실제 MySQL을 띄움) |
 | 프론트 | React 19, TypeScript, Vite |
-| 인프라 | Docker Compose, GitHub Actions (CI), AWS EC2 (배포 예정) |
+| 인프라 | Docker, Docker Compose, Caddy (HTTPS), GitHub Actions (CI), AWS EC2 (배포 예정) |
 | AI (예정) | Claude Haiku 5.5 (기능 6의 비슷한 메뉴 표시) |
 
 기술을 고른 이유와 고려한 다른 선택지는 [docs/decisions.md](docs/decisions.md)에 정리했습니다.
@@ -54,11 +54,14 @@
 ## 폴더 구조
 
 ```
-backend/       Spring Boot 서버
-frontend/      React 화면
-docs/          기술 결정 기록, 배포 전 직접 테스트 체크리스트
-compose.yaml   로컬 개발용 MySQL
-.env.example   환경 변수 견본 (실제 값은 깃에 올리지 않는 .env에 둠)
+backend/            Spring Boot 서버
+frontend/           React 화면
+docs/               기술 결정 기록, 배포 방법, 배포 전 직접 테스트 체크리스트
+deploy/             배포용 Caddy 설정 (HTTPS)
+compose.yaml        로컬 개발용 MySQL
+compose.prod.yaml   배포용: 앱, MySQL, Caddy를 함께 띄움
+Dockerfile          배포용 이미지: 프론트 빌드 결과를 백엔드 jar에 넣음
+.env.example        환경 변수 견본 (실제 값은 깃에 올리지 않는 .env에 둠)
 ```
 
 ## 로컬에서 실행하기
@@ -120,6 +123,25 @@ cd backend
 Docker Desktop이 켜져 있어야 합니다. 테스트가 테스트 전용 MySQL을 자동으로 띄우고 끝나면 지웁니다.
 
 배포 전에는 [docs/manual-test.md](docs/manual-test.md)의 체크리스트를 따라 여러 명 테스트 화면에서 화면을 직접 확인합니다.
+
+## 배포
+
+```
+브라우저 ──HTTPS──▶ Caddy ──▶ 앱(Spring Boot, 화면 + API) ──▶ MySQL
+                    └──── AWS EC2 서버 한 대, Docker Compose ────┘
+```
+
+- 프론트 빌드 결과를 백엔드 jar 안에 넣어 이미지 하나로 만듭니다(`Dockerfile`). 공유한 방 링크로 바로 들어와도 화면이 나옵니다.
+- Caddy가 HTTPS 인증서를 자동으로 받고 갱신합니다. 밖에서는 Caddy(80, 443)로만 들어올 수 있습니다.
+- CI가 PR마다 이 구성을 실제로 띄워서 HTTPS로 응답하는지 확인합니다.
+
+내 컴퓨터에서 배포와 똑같이 띄워 보려면(`.env`의 `SITE_ADDRESS`를 비워 두면 localhost):
+
+```bash
+docker compose -f compose.prod.yaml up -d --build
+```
+
+https://localhost 에서 볼 수 있습니다. 브라우저가 인증서 경고를 띄우면 "고급 → localhost(으)로 이동"을 누릅니다(로컬에서만 생기는 경고). 서버에 올리는 순서는 [docs/deploy.md](docs/deploy.md)에 있습니다.
 
 ## API
 
