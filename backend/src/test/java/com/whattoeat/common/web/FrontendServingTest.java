@@ -1,6 +1,8 @@
 package com.whattoeat.common.web;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,7 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 배포하면 Spring Boot가 프론트 파일(index.html)도 같이 내보낸다. 테스트에서는 src/test/resources/static에 둔 견본 파일을 쓴다.
+ * 배포하면 Spring Boot가 프론트 파일(index.html, assets/)도 같이 내보낸다. 테스트에서는 src/test/resources/static에 둔 견본 파일을 쓴다.
  * MockMvc는 forward를 따라가지 않으므로, "어디로 넘겼는지"와 "넘겨받은 파일을 어떻게 주는지"를 나눠서 확인한다.
  */
 @IntegrationTest
@@ -33,6 +35,25 @@ class FrontendServingTest {
 	@DisplayName("첫 화면(/)도 index.html이다")
 	void rootServesFrontend() throws Exception {
 		mockMvc.perform(get("/")).andExpect(status().isOk()).andExpect(forwardedUrl("index.html"));
+	}
+
+	@Test
+	@DisplayName("index.html은 매번 새로 받게 하고, 수정 시각(Last-Modified)을 보내지 않는다")
+	void indexIsAlwaysFresh() throws Exception {
+		mockMvc.perform(get("/index.html"))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("<div id=\"root\"></div>")))
+			.andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-cache"))
+			.andExpect(header().doesNotExist(HttpHeaders.LAST_MODIFIED));
+	}
+
+	@Test
+	@DisplayName("이름에 해시가 든 assets 파일은 1년 동안 다시 묻지 않고 쓰게 한다")
+	void hashedAssetsAreCachedForAYear() throws Exception {
+		mockMvc.perform(get("/assets/index-Test1234.js"))
+			.andExpect(status().isOk())
+			.andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("max-age=31536000")))
+			.andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("immutable")));
 	}
 
 	@Test
