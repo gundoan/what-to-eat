@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# 서버 접속 키(SSH): 프로젝트 폴더가 아니라 사용자 폴더의 .ssh에 둔다. 실수로 넣어도 깃에 올라가지 않게 막아 둔다.
+*.pem
+*.ppk
+
 # Claude Code 개인 설정
 .claude/settings.local.json
 
