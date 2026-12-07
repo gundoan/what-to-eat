@@ -2,8 +2,9 @@
 
 AWS 서버(EC2) 한 대에 Docker Compose로 앱, MySQL, Caddy를 띄운다. 처음 배포는 이 문서를 따라 직접 한다.
 
-- 1~4번(구성, 리허설, AWS 가입, 서버 만들기)은 실제로 해 보고 적었다. 3~4번은 2026-11-29~30에 했다.
-- 5번(내 컴퓨터에서 접속하기)부터는 아직 해 보지 않은 계획이다. 처음 배포하면서 같이 확인하고, 다른 점은 이 문서를 고친다.
+- 1~6번(구성, 리허설, AWS 가입, 서버 만들기, 접속, 서버 준비)은 실제로 해 보고 적었다. 3~4번은 2026-11-29~30에, 5~6번은 2026-12-07에 했다.
+- 7번(도메인 연결과 띄우기)부터는 아직 해 보지 않은 계획이다. 처음 배포하면서 같이 확인하고, 다른 점은 이 문서를 고친다.
+- 처음 배포에서 AWS 콘솔 작업은 사용자가, 서버 명령은 Claude가 실행했다(CLAUDE.md).
 - 어디까지 했는지는 맨 아래 [처음 배포 기록](#처음-배포-기록)에 적는다. 쉬었다가 다시 시작할 때 여기부터 본다.
 - 고른 이유는 [기술 결정 62~66번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy)에 있다.
 
@@ -158,43 +159,114 @@ ssh -i "$env:USERPROFILE\.ssh\what-to-eat-key.pem" ubuntu@탄력적IP
 icacls "$env:USERPROFILE\.ssh\what-to-eat-key.pem" /inheritance:r /grant:r "$($env:USERNAME):(R)"
 ```
 
-- 사용자 폴더에 내려받은 파일은 보통 나, 시스템, 관리자만 읽을 수 있어서 이 명령 없이도 접속된다.
+- 사용자 폴더에 내려받은 파일은 보통 나, 시스템, 관리자만 읽을 수 있어서 이 명령 없이도 접속된다. 2026-12-07에도 그대로 접속됐다.
+- 명령 하나만 서버에서 실행하고 돌아올 수도 있다. 처음 접속의 `yes` 확인도 저절로 하려면 `-o StrictHostKeyChecking=accept-new`를 붙인다(Claude가 이렇게 접속했다).
+
+  ```powershell
+  ssh -i "$env:USERPROFILE\.ssh\what-to-eat-key.pem" -o StrictHostKeyChecking=accept-new ubuntu@탄력적IP "uname -m; free -h; df -h /"
+  ```
 
 ## 6. 서버 준비 (처음 한 번)
 
-5번처럼 서버에 접속한 상태에서 한다.
+5번처럼 서버에 접속한 상태에서 한다. 2026-12-07에 이 순서대로 했다.
+
+**1) 업데이트와 다시 켜기**
 
 ```bash
 # 설치된 프로그램을 최신으로 올린다. 보라색 선택 창이 나오면 그대로 Enter를 누른다
 sudo apt update
 sudo apt upgrade -y
-# 한 번 다시 켠다(커널이 바뀌었을 수 있다). 1분쯤 뒤 다시 접속한다
+# 새 커널이 들어왔으면 다시 켠다. 잠시 뒤 다시 접속한다
 sudo reboot
+```
 
-# 스왑 2GB: 메모리가 모자랄 때 디스크를 잠깐 메모리처럼 쓴다(이미지를 서버에서 만들 때 필요)
+- 2026-12-07: 6개를 올리고 6개를 새로 설치했다(54초). 새 커널이 들어와서 다시 켰고, 19초 뒤 다시 접속됐다.
+
+**2) 스왑 2GB**: 메모리가 모자랄 때 디스크를 잠깐 메모리처럼 쓴다(이미지를 서버에서 만들 때 필요).
+
+```bash
 sudo fallocate -l 2G /swapfile
 sudo chmod 600 /swapfile
 sudo mkswap /swapfile
 sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+swapon --show   # /swapfile 2G가 보이면 된다
 ```
 
-Docker는 [공식 문서의 Ubuntu 설치 순서](https://docs.docker.com/engine/install/ubuntu/)대로 설치한다. 설치 명령은 그때 문서와 맞춰 본다. 설치한 뒤에는 `sudo usermod -aG docker ubuntu`를 실행하고, 다시 접속하면 `sudo` 없이 `docker`를 쓸 수 있다.
+**3) Docker 설치**: [공식 문서의 Ubuntu 설치 순서](https://docs.docker.com/engine/install/ubuntu/)("Install using the apt repository")를 따른다. 아래는 2026-12-07의 문서 그대로다. 다음에 할 때는 문서와 다시 맞춰 본다.
+
+```bash
+# Docker의 apt 저장소 등록(저장소 설정 파일은 docker.sources 형식)
+sudo apt update
+sudo apt install ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt update
+
+# 설치하고 확인
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo docker run --rm hello-world   # "Hello from Docker!"가 나오면 된다
+
+# ubuntu 사용자가 sudo 없이 docker를 쓰게 한다(다시 접속한 뒤부터)
+sudo usermod -aG docker ubuntu
+```
+
+- 문서는 먼저 충돌하는 패키지(`docker.io`, `podman-docker` 등)를 지우라고 한다. 새 서버에는 하나도 없었다.
+- 2026-12-07: Docker 29.10.1, Compose v5.8.1. 설치 20초. 서버를 다시 켜도 Docker가 저절로 켜진다(`enabled`).
+
+**4) 코드 받기와 비밀 정보 파일(.env)**
 
 ```bash
 # 코드 받기(공개 레포라 로그인이 필요 없다)
 git clone https://github.com/gundoan/what-to-eat.git
 cd what-to-eat
 
-# 비밀 정보 파일 만들기: 견본을 복사하고 값을 채운다
+# .env 만들기: 나만 읽을 수 있게 만들고, DB 비밀번호 두 개를 서버에서 무작위로 만들어 바로 넣는다
+umask 077
 cp .env.example .env
-nano .env
+sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=$(openssl rand -base64 24)|" .env
+sed -i "s|^DB_ROOT_PASSWORD=.*|DB_ROOT_PASSWORD=$(openssl rand -base64 24)|" .env
+ls -l .env   # -rw------- 이면 된다
 ```
 
-`.env`에 채울 값:
-- `DB_PASSWORD`, `DB_ROOT_PASSWORD`: 서버에서 `openssl rand -base64 24`로 만든 긴 무작위 문자열(두 개를 따로 만든다). 로컬 비밀번호를 그대로 쓰지 않는다.
-- `SITE_ADDRESS`: 산 도메인(예: `example.com`)
-- `DB_HOST`, `DB_PORT`, `COOKIE_SECURE`: 배포에서는 쓰지 않는다(`compose.prod.yaml`이 정한다).
+- 비밀번호는 화면에 한 번도 나오지 않고 서버의 `.env`에만 있다. 채팅, 문서, 깃 어디에도 적지 않는다. 로컬 비밀번호를 그대로 쓰지 않는다.
+- 나중에 DB에 직접 들어갈 일이 있으면 서버에서 `.env`를 보고 쓴다.
+- `SITE_ADDRESS`는 도메인을 정하기 전까지 비워 둔다(localhost로 뜬다).
+- `DB_HOST`, `DB_PORT`, `COOKIE_SECURE`는 배포에서 쓰지 않는다(`compose.prod.yaml`이 정한다).
+
+**5) 도메인 전에 서버 안에서 띄워 보기**: 도메인 없이도 이미지가 서버에서 만들어지고 뜨는지 먼저 확인한다.
+
+```bash
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml ps                 # app, caddy, mysql이 running
+curl -sk https://localhost/actuator/health            # {"status":"UP"}
+```
+
+- `SITE_ADDRESS`가 비어 있으면 Caddy는 localhost 주소로만 답한다. 밖에서 IP로 들어오면 http는 https로 넘겨지고, https는 IP용 인증서가 없어서 연결되지 않는다. 그래서 도메인을 연결하기 전에는 밖에서 아무것도 보이지 않는다.
+- 2026-12-07 결과(t4g.small):
+
+| 항목 | 결과 |
+|---|---|
+| 첫 이미지 빌드 + 띄우기 | 123초 |
+| 빌드하는 동안 서버 메모리 | 최대 1,208MB 사용. 스왑은 거의 안 씀(1MB) |
+| 앱 시작 | 12.6초(빈 DB에 테이블 변경 8개 적용 포함) |
+| 띄운 뒤 컨테이너 메모리 | 앱 314MB, MySQL 275MB, Caddy 12MB |
+| 띄운 뒤 서버 전체 | 993MB 사용, 841MB 남음 |
+| 디스크 | 29GB 중 8.5GB 사용(이미지 2.0GB, 빌드 캐시 1.9GB) |
+| 확인 | 상태 `UP`, 첫 화면 200, 방 링크에 화면, http → https(308) |
+
+**6) CPU 크레딧을 "표준"으로**([결정 66번](decisions.md#66-서버를-만들-때-정한-설정)): CPU를 많이 쓰는 처음 설치와 첫 빌드가 끝났으니, 크레딧이 바닥나도 돈이 더 나가지 않게 바꾼다.
+- AWS 콘솔: EC2 → 인스턴스 → `what-to-eat` 선택 → "작업" → "인스턴스 설정" → "크레딧 사양 변경" → 무제한을 끄고 저장
+- 다음에 다시 빌드할 때(8번)는 쌓아 둔 크레딧을 쓴다. 첫 빌드가 2분쯤이라, 시간당 쌓이는 크레딧(24)으로 충분하다.
 
 ## 7. 도메인 연결과 띄우기
 
@@ -207,7 +279,6 @@ nano .env
    docker compose -f compose.prod.yaml logs -f caddy   # "certificate obtained successfully"가 나오면 HTTPS 준비 끝
    ```
 3. `https://도메인`을 열어 확인한다. 그다음 [직접 테스트 체크리스트](manual-test.md)의 "배포한 뒤 확인"을 한다.
-4. 잘 뜨면 CPU 크레딧을 "표준"으로 바꾼다([결정 66번](decisions.md#66-서버를-만들-때-정한-설정)): EC2 → 인스턴스 → `what-to-eat` 선택 → "작업" → "인스턴스 설정" → "크레딧 사양 변경" → 무제한을 끈다.
 
 ## 8. 새 코드로 바꾸기(다시 배포)
 
@@ -249,4 +320,5 @@ docker system prune                                 # 안 쓰는 이미지와 �
 | 2026-11-29 | 2번 리허설 | 이상 없음([결정 62~64번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy)) |
 | 2026-11-29~30 | 3번 AWS 가입, 크레딧 활동 | 무료 플랜, 지역은 시드니로 정해짐. 활동은 예산, Lambda, DynamoDB, Bedrock, EC2 연습 서버를 했다. EC2 활동이 "완료"로 바뀌었는지는 아직 확인하지 않았다 |
 | 2026-11-30 | 4번 서버 만들기 | t4g.small, Ubuntu 24.04 Arm, 탄력적 IP 연결, 상태 검사 3/3 통과. 내 컴퓨터에서 SSH 포트(22)가 열리는 것을 확인했다 |
-| **다음** | 5번 접속 → 6번 서버 준비 → 도메인 정하기 → 7번 HTTPS로 띄우기, CPU 크레딧을 표준으로 → 휴대폰으로 확인 | |
+| 2026-12-07 | 5번 접속, 6번 서버 준비, 도메인 없이 서버 안에서 띄우기 | 서버 명령은 Claude가 실행했다. 업데이트와 다시 켜기, 스왑 2GB, Docker 29.10.1, `.env`(비밀번호는 서버에서 만듦), 첫 빌드 123초. 앱, MySQL, Caddy가 모두 떴다 |
+| **다음** | CPU 크레딧을 표준으로 → 도메인 정하기 → 7번 HTTPS로 띄우기 → 휴대폰으로 확인 | |
