@@ -240,7 +240,7 @@ class RoomApiTest {
 		}
 
 		@Test
-		@DisplayName("메뉴가 결정되어 끝난 방에는 새로 들어올 수 없고, 이미 참여한 사람은 다시 들어와 결과를 볼 수 있다")
+		@DisplayName("메뉴가 결정되어 끝난 방에는 새로 참여할 수 없고(결과는 결과 API로 본다), 이미 참여한 사람은 다시 들어와 자기 화면을 본다")
 		void cannotJoinFinishedRoom() throws Exception {
 			CreatedRoom room = createRoom(null);
 			mockMvc.perform(post("/api/rooms/" + room.code() + "/next-phase").cookie(room.cookie())

@@ -6,6 +6,7 @@ import com.whattoeat.common.error.BusinessException;
 import com.whattoeat.common.error.ErrorCode;
 import com.whattoeat.room.application.RoomPhaseService;
 import com.whattoeat.room.application.RoomResults.CreatedRoom;
+import com.whattoeat.room.application.ResultView;
 import com.whattoeat.room.application.RoomResults.JoinResult;
 import com.whattoeat.room.application.RoomService;
 import com.whattoeat.room.application.RoomView;
@@ -72,6 +73,12 @@ public class RoomController {
 	public RoomView get(@PathVariable String code,
 			@CookieValue(name = ParticipantCookie.NAME, required = false) String token) {
 		return roomService.getRoom(code, token);
+	}
+
+	/** 메뉴가 정해진 방의 결과. 쿠키 없이 누구나 볼 수 있다(결과 공유). 정해지기 전에는 409(RESULT_NOT_READY)다. */
+	@GetMapping("/{code}/result")
+	public ResultView result(@PathVariable String code) {
+		return roomService.getResult(code);
 	}
 
 	/**

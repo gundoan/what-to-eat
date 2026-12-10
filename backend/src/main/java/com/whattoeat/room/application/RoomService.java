@@ -70,7 +70,8 @@ public class RoomService {
 			return new JoinResult(assembler.view(room, existing.get()), null);
 		}
 
-		// 늦게 온 사람도 투표가 끝나기 전이면 들어올 수 있다. 메뉴가 결정된 뒤에는 이미 참여한 사람만 결과를 볼 수 있다.
+		// 늦게 온 사람도 투표가 끝나기 전이면 들어올 수 있다. 메뉴가 결정된 뒤에는 새로 참여할 수 없고,
+		// 참여하지 않은 사람은 결과만 본다(getResult).
 		if (room.getStatus() == RoomStatus.FINISHED) {
 			throw new BusinessException(ErrorCode.VOTING_ENDED);
 		}
@@ -88,6 +89,20 @@ public class RoomService {
 	public RoomView getRoom(String code, String rawToken) {
 		Room room = access.find(code);
 		return assembler.view(room, access.requireParticipant(room, rawToken));
+	}
+
+	/**
+	 * 메뉴가 정해진 방의 결과. 참여자가 아니어도 볼 수 있다. 결정된 메뉴를 링크로 알리기 위해서다(기능 7).
+	 * 정해지기 전에는 거절한다. 진행 중인 방의 메뉴와 정리 현황은 참여자만 봐야 하기 때문이다.
+	 * 보기만 하므로 쿠키를 보지 않고, 참여자도 만들지 않는다.
+	 */
+	@Transactional(readOnly = true)
+	public ResultView getResult(String code) {
+		Room room = access.find(code);
+		if (room.getStatus() != RoomStatus.FINISHED) {
+			throw new BusinessException(ErrorCode.RESULT_NOT_READY);
+		}
+		return ResultView.from(assembler.state(room));
 	}
 
 	/**

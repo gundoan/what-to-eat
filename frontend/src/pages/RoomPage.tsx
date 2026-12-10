@@ -6,6 +6,8 @@ import { ProposingPhase } from '../components/phases/ProposingPhase'
 import { RandomPickPhase } from '../components/phases/RandomPickPhase'
 import { VotingPhase } from '../components/phases/VotingPhase'
 import { WaitingPhase } from '../components/phases/WaitingPhase'
+import { ResultSummary } from '../components/ResultSummary'
+import { ShareResultButton } from '../components/ShareResultButton'
 import { useRoom, type RoomError } from '../hooks/useRoom'
 import type { RoomStatus } from '../types/room'
 
@@ -22,7 +24,6 @@ const STATUS_LABELS: Record<RoomStatus, string> = {
 const ERROR_MESSAGES: Record<RoomError, string> = {
   NOT_FOUND: '방을 찾을 수 없어요. 링크를 다시 확인해 주세요.',
   FULL: '방 정원(50명)이 가득 찼어요.',
-  ENDED: '투표가 끝난 방이라 들어갈 수 없어요. 새 방을 만들어 주세요.',
   UNKNOWN: '방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요.',
 }
 
@@ -39,6 +40,23 @@ export function RoomPage() {
       <main>
         <p role="alert">{ERROR_MESSAGES[screen.error]}</p>
         <Link to="/">새 방 만들기</Link>
+      </main>
+    )
+  }
+
+  if (screen.phase === 'result') {
+    // 참여하지 않은 사람이 메뉴가 정해진 방을 열었다. 참여 인원이나 내 표 없이 결과만 보여준다.
+    const { result, voteScores, revoteScores } = screen.result
+    return (
+      <main>
+        <h1>뭐먹지?</h1>
+        <p className="status">이 방은 메뉴가 정해졌어요</p>
+        <p>메뉴가 정해진 뒤에는 새로 참여할 수 없어요. 결과만 볼 수 있어요.</p>
+        <ResultSummary result={result} voteScores={voteScores} revoteScores={revoteScores} />
+        <ShareResultButton menuName={result.name} />
+        <p>
+          <Link to="/">새 방 만들기</Link>
+        </p>
       </main>
     )
   }
@@ -67,8 +85,9 @@ export function RoomPage() {
       {room.status === 'RANDOM_PICK' && <RandomPickPhase room={room} me={me} actions={actions} />}
       {room.status === 'FINISHED' && <FinishedPhase room={room} me={me} />}
 
-      {/* 메뉴가 결정된 방에는 새로 들어올 수 없으니 링크를 나눌 필요가 없다. */}
+      {/* 메뉴가 정해지면 새로 참여할 수 없으니, 참여 링크 대신 결과를 보낸다. 결과는 끝난 방에만 있다. */}
       {room.status !== 'FINISHED' && <CopyLinkButton />}
+      {room.result && <ShareResultButton menuName={room.result.name} />}
     </main>
   )
 }

@@ -3,6 +3,7 @@ import {
   allGood,
   decidePick,
   finishMerge,
+  getResult,
   joinRoom,
   mergeInto,
   nextPhase,
@@ -12,9 +13,9 @@ import {
   voteAllGood,
 } from '../api/rooms'
 import { ApiError } from '../api/client'
-import type { Me, RoomState, RoomView, Vote } from '../types/room'
+import type { Me, ResultView, RoomState, RoomView, Vote } from '../types/room'
 
-export type RoomError = 'NOT_FOUND' | 'FULL' | 'ENDED' | 'UNKNOWN'
+export type RoomError = 'NOT_FOUND' | 'FULL' | 'UNKNOWN'
 
 /** 서버가 보낸 방 상태에, 이 브라우저의 시계 기준으로 바꾼 "단계가 끝나는 시각"을 더한 것. */
 export type RoomSnapshot = RoomState & {
@@ -28,6 +29,8 @@ type RoomScreen =
   | { phase: 'loading' }
   | { phase: 'error'; error: RoomError }
   | { phase: 'ready'; room: RoomSnapshot; me: Me; connected: boolean }
+  /** 참여하지 않은 사람이 메뉴가 정해진 방을 열었을 때. 결과만 본다 */
+  | { phase: 'result'; result: ResultView }
 
 export type RoomActions = {
   /** 방장의 "시작"(대기 중), "다음 단계로", "다른 사람 뽑기"(랜덤 선택) */
@@ -49,6 +52,7 @@ export type RoomActions = {
 /**
  * 방 화면의 로직.
  * 1) 링크로 들어오면 참여한다(이미 참여한 브라우저면 같은 참여자로 돌아온다).
+ *    메뉴가 정해진 방이라 참여할 수 없으면, 참여하는 대신 결과만 불러온다(결과 공유).
  * 2) SSE로 연결해서 방 상태나 내 정보가 바뀔 때마다 화면을 갱신한다.
  * 3) 시작, 제안, "다 좋음", "이 메뉴로 하기" 같은 행동을 서버에 보낸다.
  */
@@ -77,7 +81,19 @@ export function useRoom(code: string) {
         })
       })
       .catch((e: unknown) => {
-        if (!closed) setScreen({ phase: 'error', error: toRoomError(e) })
+        if (closed) return
+        if (e instanceof ApiError && e.code === 'VOTING_ENDED') {
+          // 메뉴가 정해진 방에는 새로 참여할 수 없다. 대신 결과는 참여하지 않아도 볼 수 있다.
+          getResult(code)
+            .then((result) => {
+              if (!closed) setScreen({ phase: 'result', result })
+            })
+            .catch(() => {
+              if (!closed) setScreen({ phase: 'error', error: 'UNKNOWN' })
+            })
+          return
+        }
+        setScreen({ phase: 'error', error: toRoomError(e) })
       })
 
     return () => {
@@ -132,7 +148,6 @@ function toSnapshot(state: RoomState): RoomSnapshot {
 function toRoomError(e: unknown): RoomError {
   if (e instanceof ApiError && e.code === 'ROOM_NOT_FOUND') return 'NOT_FOUND'
   if (e instanceof ApiError && e.code === 'ROOM_FULL') return 'FULL'
-  if (e instanceof ApiError && e.code === 'VOTING_ENDED') return 'ENDED'
   return 'UNKNOWN'
 }
 
