@@ -50,7 +50,7 @@
 | DB | MySQL 9.7, Flyway (테이블 변경 이력 관리) |
 | 테스트 | JUnit 6, Testcontainers (테스트할 때 실제 MySQL을 띄움) |
 | 프론트 | React 19, TypeScript, Vite |
-| 인프라 | Docker, Docker Compose, Caddy (HTTPS), GitHub Actions (CI), AWS EC2 (배포 예정) |
+| 인프라 | Docker, Docker Compose, Caddy (HTTPS), GitHub Actions (CI), AWS EC2 (서버 한 대) |
 | AI (예정) | Claude Haiku 5.5 (기능 6의 비슷한 메뉴 표시) |
 
 기술을 고른 이유와 고려한 다른 선택지는 [docs/decisions.md](docs/decisions.md)에 정리했습니다.
