@@ -317,6 +317,7 @@ docker compose -f compose.prod.yaml up -d --build
 ```bash
 docker compose -f compose.prod.yaml ps              # 상태
 docker compose -f compose.prod.yaml logs -f app     # 앱 로그(Ctrl+C로 나가기)
+docker compose -f compose.prod.yaml logs app | grep "오래된 방"   # 매일 새벽 4시(한국 시간)의 방 정리 기록(지운 방 수)
 docker compose -f compose.prod.yaml restart app     # 앱만 다시 켜기
 docker stats --no-stream                            # 컨테이너별 메모리와 CPU
 free -h                                             # 서버 전체 메모리와 스왑
