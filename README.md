@@ -2,7 +2,7 @@
 
 단체(회사, 동아리, 친구 모임)에서 메뉴를 고를 때, 익명으로 메뉴를 제안하고 +1/-1로 투표해서 정하는 웹 서비스입니다.
 
-> MVP(기능 1~5)를 모두 만들었고, 지금은 배포를 준비하고 있습니다. 다음 순서는 배포 → 실제 휴대폰으로 확인 → 디자인 → 기능 6(AI 비슷한 메뉴 표시)입니다.
+> MVP(기능 1~5)를 모두 만들어 AWS에 배포했고, 실제 휴대폰으로 확인했습니다. 도메인을 연결하기 전이라 지금은 임시 주소로 띄워 두었습니다. 다음 순서는 결과 공유(기능 7) → 디자인 → 기능 6(AI 비슷한 메뉴 표시)입니다.
 
 ## 주요 기능
 
@@ -46,7 +46,7 @@
 | DB | MySQL 9.7, Flyway (테이블 변경 이력 관리) |
 | 테스트 | JUnit 6, Testcontainers (테스트할 때 실제 MySQL을 띄움) |
 | 프론트 | React 19, TypeScript, Vite |
-| 인프라 | Docker, Docker Compose, Caddy (HTTPS), GitHub Actions (CI), AWS EC2 (배포 예정) |
+| 인프라 | Docker, Docker Compose, Caddy (HTTPS), GitHub Actions (CI), AWS EC2 (서버 한 대) |
 | AI (예정) | Claude Haiku 5.5 (기능 6의 비슷한 메뉴 표시) |
 
 기술을 고른 이유와 고려한 다른 선택지는 [docs/decisions.md](docs/decisions.md)에 정리했습니다.
