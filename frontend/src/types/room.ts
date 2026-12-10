@@ -121,3 +121,12 @@ export type RoomView = {
   room: RoomState
   me: Me
 }
+
+/** 메뉴가 정해진 방의 결과. 참여하지 않은 사람도 링크로 본다(결과 공유). 백엔드의 ResultView와 같아야 한다. */
+export type ResultView = {
+  result: RoomResult
+  /** 첫 투표의 메뉴별 점수(총점이 높은 순). 투표 없이 정해졌으면 비어 있다 */
+  voteScores: MenuScore[]
+  /** 재투표의 메뉴별 점수. 재투표를 하지 않았거나, 재투표에서 아무도 표를 내지 않았으면 비어 있다 */
+  revoteScores: MenuScore[]
+}

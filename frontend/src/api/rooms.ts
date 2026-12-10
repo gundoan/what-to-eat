@@ -1,6 +1,6 @@
 import { request } from './client'
 import { panelBase } from '../devPanel'
-import type { PhaseDurations, RoomStatus, RoomView, Vote } from '../types/room'
+import type { PhaseDurations, ResultView, RoomStatus, RoomView, Vote } from '../types/room'
 
 /** 여러 명 테스트 화면의 칸 안이면 /p/N/api(개발 중에만), 아니면 /api */
 const API_BASE = `${panelBase}/api`
@@ -27,6 +27,11 @@ export function joinRoom(code: string): Promise<RoomView> {
 
 export function getRoom(code: string): Promise<RoomView> {
   return request(roomPath(code))
+}
+
+/** 메뉴가 정해진 방의 결과. 참여하지 않아도(쿠키 없이) 볼 수 있다. 정해지기 전이면 RESULT_NOT_READY(409)다. */
+export function getResult(code: string): Promise<ResultView> {
+  return request(`${roomPath(code)}/result`)
 }
 
 /**
