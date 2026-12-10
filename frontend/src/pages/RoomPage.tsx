@@ -7,6 +7,7 @@ import { RandomPickPhase } from '../components/phases/RandomPickPhase'
 import { VotingPhase } from '../components/phases/VotingPhase'
 import { WaitingPhase } from '../components/phases/WaitingPhase'
 import { ResultSummary } from '../components/ResultSummary'
+import { ShareResultButton } from '../components/ShareResultButton'
 import { useRoom, type RoomError } from '../hooks/useRoom'
 import type { RoomStatus } from '../types/room'
 
@@ -52,6 +53,7 @@ export function RoomPage() {
         <p className="status">이 방은 메뉴가 정해졌어요</p>
         <p>메뉴가 정해진 뒤에는 새로 참여할 수 없어요. 결과만 볼 수 있어요.</p>
         <ResultSummary result={result} voteScores={voteScores} revoteScores={revoteScores} />
+        <ShareResultButton menuName={result.name} />
         <p>
           <Link to="/">새 방 만들기</Link>
         </p>
@@ -83,8 +85,9 @@ export function RoomPage() {
       {room.status === 'RANDOM_PICK' && <RandomPickPhase room={room} me={me} actions={actions} />}
       {room.status === 'FINISHED' && <FinishedPhase room={room} me={me} />}
 
-      {/* 메뉴가 결정된 방에는 새로 들어올 수 없으니 링크를 나눌 필요가 없다. */}
+      {/* 메뉴가 정해지면 새로 참여할 수 없으니, 참여 링크 대신 결과를 보낸다. 결과는 끝난 방에만 있다. */}
       {room.status !== 'FINISHED' && <CopyLinkButton />}
+      {room.result && <ShareResultButton menuName={room.result.name} />}
     </main>
   )
 }
