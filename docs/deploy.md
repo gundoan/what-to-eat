@@ -3,10 +3,10 @@
 AWS 서버(EC2) 한 대에 Docker Compose로 앱, MySQL, Caddy를 띄운다. 처음 배포는 이 문서를 따라 직접 한다.
 
 - 1~6번(구성, 리허설, AWS 가입, 서버 만들기, 접속, 서버 준비)은 실제로 해 보고 적었다. 3~4번은 2026-11-29~30에, 5~6번은 2026-12-07에 했다.
-- 7번(도메인 연결과 띄우기)부터는 아직 해 보지 않은 계획이다. 처음 배포하면서 같이 확인하고, 다른 점은 이 문서를 고친다.
+- 7번(도메인 연결과 띄우기)은 도메인을 사기 전이라, 2026-12-09에 임시 주소로 HTTPS를 띄워서 확인했다. 도메인 연결은 아직 해 보지 않은 계획이다. 해 보면서 다른 점은 이 문서를 고친다.
 - 처음 배포에서 AWS 콘솔 작업은 사용자가, 서버 명령은 Claude가 실행했다(CLAUDE.md).
 - 어디까지 했는지는 맨 아래 [처음 배포 기록](#처음-배포-기록)에 적는다. 쉬었다가 다시 시작할 때 여기부터 본다.
-- 고른 이유는 [기술 결정 62~66번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy)에 있다.
+- 고른 이유는 [기술 결정 62~67번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy)에 있다.
 
 ## 1. 구성
 
@@ -251,7 +251,7 @@ docker compose -f compose.prod.yaml ps                 # app, caddy, mysql이 ru
 curl -sk https://localhost/actuator/health            # {"status":"UP"}
 ```
 
-- `SITE_ADDRESS`가 비어 있으면 Caddy는 localhost 주소로만 답한다. 밖에서 IP로 들어오면 http는 https로 넘겨지고, https는 IP용 인증서가 없어서 연결되지 않는다. 그래서 도메인을 연결하기 전에는 밖에서 아무것도 보이지 않는다.
+- `SITE_ADDRESS`가 비어 있으면 Caddy는 localhost 주소로만 답한다. 밖에서 IP로 들어오면 http는 https로 넘겨지고, https는 IP용 인증서가 없어서 연결되지 않는다. 그래서 도메인을 연결하기 전에는 밖에서 아무것도 보이지 않는다. 도메인 전에 밖에서 보려면 7번의 임시 주소를 쓴다.
 - 2026-12-07 결과(t4g.small):
 
 | 항목 | 결과 |
@@ -267,18 +267,39 @@ curl -sk https://localhost/actuator/health            # {"status":"UP"}
 **6) CPU 크레딧을 "표준"으로**([결정 66번](decisions.md#66-서버를-만들-때-정한-설정)): CPU를 많이 쓰는 처음 설치와 첫 빌드가 끝났으니, 크레딧이 바닥나도 돈이 더 나가지 않게 바꾼다.
 - AWS 콘솔: EC2 → 인스턴스 → `what-to-eat` 선택 → "작업" → "인스턴스 설정" → "크레딧 사양 변경" → 무제한을 끄고 저장
 - 다음에 다시 빌드할 때(8번)는 쌓아 둔 크레딧을 쓴다. 첫 빌드가 2분쯤이라, 시간당 쌓이는 크레딧(24)으로 충분하다.
+- 2026-12-08에 바꿨다. 서버를 끄지 않아도 바로 바뀌었다.
 
 ## 7. 도메인 연결과 띄우기
 
 1. 도메인을 산 곳(DNS 설정)에서 A 레코드를 만들어 도메인이 탄력적 IP를 가리키게 한다. 퍼지는 데 몇 분에서 몇 시간이 걸린다.
-   - 도메인은 돈이 들어서, 살 곳과 이름은 이 단계에서 정한다.
-2. 서버에서 띄운다.
+   - 살 곳과 이름은 사용자가 정했다: Cloudflare에서 votemenu.com. 해외 결제 카드가 생기면 산다.
+   - Cloudflare에서는 A 레코드의 프록시를 끄고 "DNS만"(회색 구름)으로 둔다. 프록시를 켜면 Cloudflare가 중간에 끼어서, 인증서와 연결 흐름이 이 문서와 달라진다.
+2. 서버 `.env`의 `SITE_ADDRESS`를 도메인으로 바꾸고 띄운다.
 
    ```bash
+   cd ~/what-to-eat
+   sed -i 's|^SITE_ADDRESS=.*|SITE_ADDRESS=도메인|' .env   # 예: votemenu.com
+   grep '^SITE_ADDRESS=' .env                           # 이 줄만 본다(비밀번호 줄은 화면에 띄우지 않는다)
    docker compose -f compose.prod.yaml up -d --build
    docker compose -f compose.prod.yaml logs -f caddy   # "certificate obtained successfully"가 나오면 HTTPS 준비 끝
    ```
+   - `.env`만 바뀌었으면 caddy만 다시 만들어진다. 앱과 MySQL은 그대로다.
 3. `https://도메인`을 열어 확인한다. 그다음 [직접 테스트 체크리스트](manual-test.md)의 "배포한 뒤 확인"을 한다.
+
+### 도메인을 사기 전: 임시 주소로 띄우기
+
+도메인이 없어도 sslip.io를 쓰면 진짜 인증서로 HTTPS를 띄울 수 있다. `203-0-113-5.sslip.io`처럼 IP의 점을 하이픈으로 바꾼 이름이 그 IP(203.0.113.5)를 가리킨다. 가입은 필요 없다. 고른 이유와 다른 방법은 [결정 67번](decisions.md#67-도메인을-사기-전에-임시-주소sslipio로-https-띄우기)에 있다.
+
+```bash
+cd ~/what-to-eat
+sed -i 's|^SITE_ADDRESS=.*|SITE_ADDRESS=<탄력적-IP를-하이픈으로>.sslip.io|' .env
+grep '^SITE_ADDRESS=' .env
+docker compose -f compose.prod.yaml up -d            # 설정이 바뀐 caddy만 다시 만든다
+docker compose -f compose.prod.yaml logs -f caddy    # "certificate obtained successfully"
+```
+
+- 내 컴퓨터에서 확인한다: `curl -s https://<임시-주소>/actuator/health`가 `{"status":"UP"}`이고, `curl -sI http://<임시-주소>`가 308(https로 넘김)이다.
+- 남이 운영하는 서비스라 임시로만 쓴다. 도메인을 사면 위 2번처럼 `SITE_ADDRESS`를 도메인으로 바꾼다. 그러면 임시 주소로 만든 방 링크는 더 이상 열리지 않는다.
 
 ## 8. 새 코드로 바꾸기(다시 배포)
 
@@ -321,4 +342,6 @@ docker system prune                                 # 안 쓰는 이미지와 �
 | 2026-11-29~30 | 3번 AWS 가입, 크레딧 활동 | 무료 플랜, 지역은 시드니로 정해짐. 활동은 예산, Lambda, DynamoDB, Bedrock, EC2 연습 서버를 했다. EC2 활동이 "완료"로 바뀌었는지는 아직 확인하지 않았다 |
 | 2026-11-30 | 4번 서버 만들기 | t4g.small, Ubuntu 24.04 Arm, 탄력적 IP 연결, 상태 검사 3/3 통과. 내 컴퓨터에서 SSH 포트(22)가 열리는 것을 확인했다 |
 | 2026-12-07 | 5번 접속, 6번 서버 준비, 도메인 없이 서버 안에서 띄우기 | 서버 명령은 Claude가 실행했다. 업데이트와 다시 켜기, 스왑 2GB, Docker 29.10.1, `.env`(비밀번호는 서버에서 만듦), 첫 빌드 123초. 앱, MySQL, Caddy가 모두 떴다 |
-| **다음** | CPU 크레딧을 표준으로 → 도메인 정하기 → 7번 HTTPS로 띄우기 → 휴대폰으로 확인 | |
+| 2026-12-08 | 6번의 6) CPU 크레딧을 표준으로 | 사용자가 AWS 콘솔에서 바꿨다. 서버를 끄지 않아도 바로 바뀌었다 |
+| 2026-12-09 | 7번을 임시 주소로: 도메인 없이 HTTPS로 띄우고 휴대폰으로 확인 | 도메인(votemenu.com)은 해외 결제 카드가 생긴 뒤에 사기로 해서, 임시 주소(sslip.io)로 띄웠다([결정 67번](decisions.md#67-도메인을-사기-전에-임시-주소sslipio로-https-띄우기)). 인증서를 바로 받았다. 컴퓨터 크롬과 안드로이드 휴대폰으로 "배포한 뒤 확인"을 모두 통과했다 |
+| **다음** | votemenu.com 사기 → A 레코드 → 7번대로 도메인으로 바꾸기 → 휴대폰으로 다시 확인(아이폰도) | |
