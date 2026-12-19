@@ -1,0 +1,44 @@
+/* 모든 화면에 깔리는 기본 모양. 값은 tokens.css의 변수만 쓴다. */
+:root {
+  color-scheme: light; /* 밝은 화면만 만든다(결정 70번). 휴대폰이 다크 모드여도 입력칸과 스크롤바가 밝게 그려진다 */
+  font-family: var(--font-body);
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  /* 한국어는 띄어쓰기에서만 줄을 바꾼다("있어/요." 대신 "있어요."). 띄어쓰기 없이 긴 메뉴 이름만 칸을 넘지 않게 중간에서 바꾼다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-5) var(--space-6);
+}
+
+a {
+  color: var(--color-ink);
+  text-underline-offset: 3px;
+}
+
+/* 키보드로 움직일 때만 보이는 초점 표시. 종이색 바탕과 주황빛 버튼 위에서 모두 잘 보이는 파랑이다 */
+:focus-visible {
+  outline: 3px solid var(--color-minus);
+  outline-offset: 2px;
+}
+
+/* 기기에서 "동작 줄이기"를 켠 사람에게는 움직임을 끈다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

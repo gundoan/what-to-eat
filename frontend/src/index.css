@@ -1,62 +1,39 @@
-:root {
-  font-family: system-ui, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  line-height: 1.5;
-  color-scheme: light dark;
-}
+/*
+ * 아직 CSS Modules로 옮기지 않은 화면(제안, 메뉴 정리, 투표, 랜덤 선택, 결과)이 쓰는 공통 모양.
+ * 지금은 색과 선만 디자인 토큰에 맞춰 두었다. 화면을 하나씩 CSS Modules로 옮기면서 여기서 지운다.
+ * 태그에 거는 모양은 :where()로 감싸 우선순위를 0으로 만든다. 그래서 컴포넌트의 CSS Modules 클래스가 항상 이긴다.
+ */
 
-body {
-  margin: 0;
-}
-
-main {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 16px;
-}
-
-.field {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin: 8px 0;
-}
-
-button {
-  width: 100%;
-  margin-top: 16px;
-  padding: 12px;
-  font-size: 1rem;
-}
-
-.status {
-  font-size: 1.25rem;
-  font-weight: bold;
-}
-
-.badge {
-  display: inline-block;
-  padding: 4px 8px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-}
-
-input {
-  width: 100%;
+:where(button) {
   box-sizing: border-box;
-  padding: 10px;
-  font-size: 1rem;
+  width: 100%;
+  min-height: var(--touch);
+  margin-top: var(--space-4);
+  padding: 10px var(--space-4);
+  border: var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-/* "직접 설정"의 분 입력칸: 숫자 두 자리가 들어갈 만큼만 */
-.minutes {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+:where(button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
-.minutes input {
-  width: 5em;
+:where(input) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: var(--line);
+  border-radius: var(--radius-small);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
 }
 
 .countdown {
@@ -70,14 +47,15 @@ input {
 
 .mine,
 .hint {
-  opacity: 0.7;
+  color: var(--color-ink-soft);
 }
 
 .card {
-  margin: 16px 0;
-  padding: 12px 16px;
-  border: 1px solid currentColor;
-  border-radius: 8px;
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--line);
+  border-radius: var(--radius-hand-card);
+  background: var(--color-card);
 }
 
 .buttons {
@@ -85,16 +63,18 @@ input {
   gap: 8px;
 }
 
-button.inline {
+:where(button.inline) {
   width: auto;
-  margin: 0 0 0 8px;
-  padding: 4px 8px;
-  font-size: 0.875rem;
+  min-width: 52px;
+  margin: 0 0 0 var(--space-2);
+  padding: 0 var(--space-3);
+  font-weight: 700;
 }
 
-button[aria-pressed='true'] {
-  font-weight: bold;
-  outline: 2px solid currentColor;
+/* 고른 표(+1, -1)와 랜덤 선택에서 고른 메뉴: 먹색으로 채운다 */
+:where(button[aria-pressed='true']) {
+  background: var(--color-ink);
+  color: var(--color-card);
 }
 
 .ballot,
@@ -120,5 +100,9 @@ button[aria-pressed='true'] {
 .scores td {
   padding: 6px;
   text-align: left;
-  border-bottom: 1px solid currentColor;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.scores th {
+  border-bottom: var(--line);
 }
