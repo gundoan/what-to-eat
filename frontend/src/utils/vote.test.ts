@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_VOTES, toggleVote, toVotes, type DraftPoints } from './vote'
+import { ballotItems, MAX_VOTES, toggleVote, toVotes, type DraftPoints } from './vote'
 
 describe('toggleVote: 투표지에서 버튼 하나를 눌렀을 때', () => {
   it('한 사람이 낼 수 있는 표는 2표다', () => {
@@ -55,5 +55,33 @@ describe('toVotes: 고른 표를 서버에 보낼 모양으로', () => {
 
   it('고른 표가 없으면 빈 목록이다(이때는 제출 버튼이 막힌다)', () => {
     expect(toVotes({})).toEqual([])
+  })
+})
+
+describe('ballotItems: 내가 낸 표에 메뉴 이름을 붙인다', () => {
+  const menus = [
+    { id: 'kimchi', name: '김치찌개' },
+    { id: 'ramen', name: '라면' },
+  ]
+
+  it('메뉴 번호로 이름을 찾아 붙이고, 낸 순서를 지킨다', () => {
+    expect(
+      ballotItems(
+        [
+          { menuId: 'ramen', point: -1 },
+          { menuId: 'kimchi', point: 1 },
+        ],
+        menus,
+      ),
+    ).toEqual([
+      { menuId: 'ramen', name: '라면', point: -1 },
+      { menuId: 'kimchi', name: '김치찌개', point: 1 },
+    ])
+  })
+
+  it('메뉴 목록에서 찾지 못한 메뉴는 "(사라진 메뉴)"로 쓴다', () => {
+    expect(ballotItems([{ menuId: 'pizza', point: 1 }], menus)).toEqual([
+      { menuId: 'pizza', name: '(사라진 메뉴)', point: 1 },
+    ])
   })
 })
