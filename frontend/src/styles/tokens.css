@@ -1,0 +1,55 @@
+/*
+ * 디자인 토큰: 색, 글꼴, 선, 모서리, 그림자, 간격.
+ * 화면을 꾸밀 때는 값을 직접 쓰지 않고 이 변수만 쓴다. 값은 '소풍 지도' 시안에서 그대로 옮겼다.
+ * 이유는 docs/decisions.md 70번(디자인 방향), 71번(CSS 변수와 CSS Modules).
+ */
+:root {
+  /* 색: 종이 위에 먹선으로 그린 소풍 지도 */
+  --color-paper: #fbf7ee; /* 화면 바탕 */
+  --color-card: #fffdf8; /* 카드와 버튼 바탕 */
+  --color-ink: #2b2620; /* 글자와 선 */
+  --color-ink-soft: #6a5f52; /* 보조 글자 */
+  --color-primary: #b8472a; /* 주황빛 빨강: 화면에서 가장 중요한 버튼, 지금 단계, +1 */
+  --color-on-primary: #ffffff; /* primary 바탕 위의 글자 */
+  --color-minus: #3d5a80; /* 파랑: -1, 키보드 초점 표시 */
+  --color-online: #3f6b3a; /* 접속 중 점 */
+  --color-sky: #dcebe4; /* 아래부터는 소풍 장면(하늘, 언덕, 풀밭, 해) */
+  --color-hill: #b7d199;
+  --color-meadow: #9ec37c;
+  --color-sun: #f2cf74; /* 해, 방장 깃발 */
+  --color-tag: #efe6d4; /* 작은 꼬리표 바탕 */
+  --color-muted-fill: #f4ecdc; /* 방장 전용 버튼, 안내 상자 바탕 */
+  --color-line-soft: #d9cdb8; /* 표 안의 옅은 줄 */
+  --color-highlight: #f9e3d6; /* 결정된 메뉴 줄 */
+
+  /* 글꼴: 본문은 Pretendard, 제목과 결정된 메뉴 이름은 동글(결정 72번) */
+  --font-body: 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic',
+    sans-serif;
+  --font-title: 'Dongle', var(--font-body);
+
+  /* 선 */
+  --line: 1.5px solid var(--color-ink);
+  --line-strong: 2px solid var(--color-ink);
+
+  /* 모서리: 손으로 그린 것처럼 네 귀퉁이가 조금씩 다르다 */
+  --radius-hand-a: 22px 14px 20px 12px / 14px 20px 12px 22px;
+  --radius-hand-b: 14px 20px 12px 22px / 20px 12px 22px 14px;
+  --radius-hand-card: 16px 12px 18px 12px / 12px 18px 12px 16px;
+  --radius-small: 12px;
+  --radius-pill: 999px;
+
+  /* 그림자: 버튼 아래에 진하게 깔아서, 누르면 내려가는 것처럼 보인다 */
+  --shadow-press: 0 4px 0 var(--color-ink);
+  --shadow-press-small: 0 3px 0 var(--color-ink);
+
+  /* 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  --page-width: 480px; /* 넓은 화면에서도 휴대폰 화면처럼 가운데에 이만큼만 쓴다 */
+  --touch: 44px; /* 손가락으로 누르기 편한 최소 높이 */
+}
