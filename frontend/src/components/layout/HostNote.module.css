@@ -1,0 +1,32 @@
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: var(--line);
+  border-radius: var(--radius-hand-card);
+  background: var(--color-card);
+}
+
+.flag {
+  flex: none;
+}
+
+.pole {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.cloth {
+  fill: var(--color-sun);
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
