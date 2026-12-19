@@ -12,6 +12,8 @@ import com.whattoeat.room.domain.RoomStatus;
  * 방 참여자 모두에게 똑같이 보이는 방 상태.
  * 누가 참여했는지, 누가 방장인지, 누가 어떤 메뉴를 냈는지, 누가 어떻게 답했는지 같은 개인 정보는 절대 넣지 않는다.
  *
+ * @param version 방 상태가 바뀔 때마다 1씩 오르는 번호. HTTP 응답과 SSE는 도착 순서가 바뀔 수 있어서, 화면은 이미 가진 것보다
+ * 번호가 낮은 상태를 늦게 도착한 옛 상태로 보고 버린다
  * @param phaseDurations 단계별 시간(초). 0은 "제한 없음"이다
  * @param participantCount 참여 인원: 방에 들어온 적 있는 사람 수. 나가도 줄지 않는다. 정원과 "모든 참여자가 끝냄"은 이 숫자로 본다
  * @param connectedCount 지금 접속 중인 사람 수: 방 화면을 열어 둔(SSE로 연결된) 참여자 수. 탭을 여러 개 연 사람도 한 명이다.
@@ -29,8 +31,9 @@ import com.whattoeat.room.domain.RoomStatus;
  * @param pickTurn 랜덤 선택에서 지금 몇 번째 뽑기인지. 누가 뽑혔는지는 없다. 랜덤 선택이 아니면 null
  * @param result 결정된 메뉴와 결정 이유. 끝나기 전에는 null
  */
-public record RoomState(String code, RoomStatus status, PhaseDurations phaseDurations, long participantCount,
-		long connectedCount, Instant phaseEndsAt, Instant serverTime, List<MenuItem> menus, long doneCount,
+public record RoomState(String code, long version, RoomStatus status, PhaseDurations phaseDurations,
+		long participantCount, long connectedCount, Instant phaseEndsAt, Instant serverTime, List<MenuItem> menus,
+		long doneCount,
 		List<MergeGroupItem> mergeGroups, List<MenuItem> voteCandidates, List<MenuScoreItem> voteScores,
 		List<MenuScoreItem> revoteScores, Integer pickTurn, ResultItem result) {
 

@@ -9,6 +9,7 @@ import com.whattoeat.room.application.RoomStateReader;
 import com.whattoeat.room.application.RoomView;
 import com.whattoeat.room.sse.RoomChannels.RoomChannel;
 import com.whattoeat.room.sse.RoomChannels.Subscriber;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -26,6 +27,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * <li>방 상태는 모두에게 같고, 본인 정보(me)는 연결마다 그 연결을 연 참여자 것만 붙인다. 다른 사람의 정보는 보내지 않는다.</li>
  * <li>보낼 때마다 DB에서 최신 상태를 다시 읽고, 같은 방에 대한 읽기와 보내기는 한 번에 하나씩 한다.
  * 그래서 늦게 읽은(더 최신인) 상태가 먼저 읽은 상태보다 먼저 도착하는 일이 없다.</li>
+ * <li>방 상태를 바꾼 요청은 보내는 일을 맡기기만 하고 바로 끝난다. 읽고 보내는 일은 보내기 전용 스레드가 한다(RoomBroadcastQueue).
+ * 그래서 요청이 바꾼 결과(HTTP 응답)가 SSE보다 먼저 도착할 수 있고, 화면은 방 상태의 버전으로 늦게 도착한 옛 상태를 버린다.</li>
  * <li>방 상태에는 "지금 접속 중"인 사람 수도 들어 있다. 새 사람이 방 화면을 열거나, 끊긴 연결을 정리해서 이 숫자가 바뀌면 모두에게 다시 보낸다.</li>
  * </ul>
  */
@@ -55,9 +58,17 @@ public class RoomEventBroadcaster {
 
 	private final RoomStateReader roomStateReader;
 
+	private final RoomBroadcastQueue broadcastQueue;
+
 	RoomEventBroadcaster(RoomChannels channels, RoomStateReader roomStateReader) {
 		this.channels = channels;
 		this.roomStateReader = roomStateReader;
+		this.broadcastQueue = new RoomBroadcastQueue(this::broadcast);
+	}
+
+	@PreDestroy
+	void stopBroadcasting() {
+		broadcastQueue.close();
 	}
 
 	/**
@@ -91,20 +102,28 @@ public class RoomEventBroadcaster {
 
 	/**
 	 * 방 상태를 바꾼 트랜잭션이 커밋된 뒤에만 보낸다. 커밋 전에 보내면 롤백된 상태를 보여줄 수 있다.
+	 * <p>
+	 * 여기서는 보내는 일을 맡기기만 하고 바로 돌아간다. 이 시점에는 요청이 쓰던 DB 연결이 아직 반납되기 전이라,
+	 * 여기서 방 상태를 읽으면 요청 하나가 연결을 둘 쓰게 된다. 그런 요청이 연결 수(10개)만큼 몰리면
+	 * 모두 연결을 하나씩 쥔 채 하나씩 더 기다리다 멈춘다(결정 75번).
+	 * </p>
 	 * 이미 커밋된 요청이 실패한 것처럼 보이지 않도록, 여기서 생기는 예외는 밖으로 던지지 않는다.
 	 */
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void onRoomChanged(RoomChangedEvent event) {
 		try {
-			broadcast(event.roomCode());
+			// 방 화면을 연 사람이 없으면 보낼 곳도 없다.
+			if (channels.find(event.roomCode()).isPresent()) {
+				broadcastQueue.submit(event.roomCode());
+			}
 		}
 		catch (RuntimeException e) {
-			log.warn("방 {} 상태를 SSE로 보내지 못했다", event.roomCode(), e);
+			log.warn("방 {} 상태를 보내는 일을 맡기지 못했다", event.roomCode(), e);
 		}
 	}
 
-	/** 방의 모든 연결에 최신 화면 정보를 보낸다. */
-	public void broadcast(String roomCode) {
+	/** 방의 모든 연결에 최신 화면 정보를 보낸다. 보내기 전용 스레드(RoomBroadcastQueue)에서 불린다. */
+	private void broadcast(String roomCode) {
 		channels.find(roomCode).ifPresent(channel -> {
 			synchronized (channel) {
 				sendToAll(roomCode, channel);

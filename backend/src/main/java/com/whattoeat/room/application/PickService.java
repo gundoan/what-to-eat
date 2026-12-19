@@ -12,7 +12,6 @@ import com.whattoeat.room.domain.PickTurnRepository;
 import com.whattoeat.room.domain.PickTurnStatus;
 import com.whattoeat.room.domain.Room;
 import com.whattoeat.room.domain.RoomStatus;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,16 +27,16 @@ public class PickService {
 
 	private final RoomStateAssembler assembler;
 
-	private final ApplicationEventPublisher events;
+	private final RoomChanges changes;
 
 	private final Clock clock;
 
 	PickService(PickTurnRepository pickTurnRepository, RoomAccess access, RoomStateAssembler assembler,
-			ApplicationEventPublisher events, Clock clock) {
+			RoomChanges changes, Clock clock) {
 		this.pickTurnRepository = pickTurnRepository;
 		this.access = access;
 		this.assembler = assembler;
-		this.events = events;
+		this.changes = changes;
 		this.clock = clock;
 	}
 
@@ -60,7 +59,7 @@ public class PickService {
 		Instant now = clock.instant();
 		turn.decide(name, now);
 		room.decideByPick(name, now);
-		events.publishEvent(new RoomChangedEvent(code));
+		changes.changed(room);
 		return assembler.view(room, me);
 	}
 

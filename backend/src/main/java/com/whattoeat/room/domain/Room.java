@@ -66,6 +66,14 @@ public class Room {
 	@Column(length = 20)
 	private ResultReason resultReason;
 
+	/**
+	 * 방 상태가 바뀔 때마다 1씩 오르는 번호. 화면이 늦게 도착한 옛 상태를 알아보고 버리는 데 쓴다.
+	 * JPA의 {@code @Version}(낙관적 잠금)은 아니다. 방을 바꾸는 요청은 모두 방을 먼저 잠그므로(비관적 잠금) 충돌을 따로 검사할 필요가 없고,
+	 * {@code @Version}은 방 행이 바뀔 때도 저절로 올라서 한 번 바뀔 때 2씩 오를 수 있다.
+	 */
+	@Column(nullable = false)
+	private long version;
+
 	protected Room() {
 	}
 
@@ -82,6 +90,11 @@ public class Room {
 
 	public boolean isFull(long participantCount) {
 		return participantCount >= MAX_PARTICIPANTS;
+	}
+
+	/** 방 상태가 바뀌었다. 버전을 1 올린다. 방을 잠근 트랜잭션 안에서만 부른다(그래야 커밋된 순서대로 오른다). */
+	public void increaseVersion() {
+		version++;
 	}
 
 	/**
@@ -247,6 +260,10 @@ public class Room {
 
 	public String getCode() {
 		return code;
+	}
+
+	public long getVersion() {
+		return version;
 	}
 
 	public RoomStatus getStatus() {

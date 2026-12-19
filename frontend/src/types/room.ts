@@ -66,6 +66,11 @@ export type RoomResult = {
 /** 방 참여자 모두에게 똑같이 보이는 방 상태. */
 export type RoomState = {
   code: string
+  /**
+   * 방 상태가 바뀔 때마다 서버가 올리는 번호. HTTP 응답과 SSE는 도착 순서가 바뀔 수 있어서,
+   * 이미 가진 것보다 번호가 낮은 상태는 늦게 도착한 옛 상태로 보고 버린다(utils/viewOrder.ts)
+   */
+  version: number
   status: RoomStatus
   phaseDurations: PhaseDurations
   /** 참여 인원: 방에 들어온 적 있는 사람 수. 나가도 줄지 않는다(정원과 "N명 중 M명 끝냄"에 쓴다) */
