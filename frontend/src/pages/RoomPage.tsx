@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { CopyLinkButton } from '../components/CopyLinkButton'
 import { FinishedPhase } from '../components/phases/FinishedPhase'
 import { MergingPhase } from '../components/phases/MergingPhase'
 import { ProposingPhase } from '../components/phases/ProposingPhase'
@@ -89,24 +89,5 @@ export function RoomPage() {
       {room.status !== 'FINISHED' && <CopyLinkButton />}
       {room.result && <ShareResultButton menuName={room.result.name} />}
     </main>
-  )
-}
-
-function CopyLinkButton() {
-  const [copied, setCopied] = useState(false)
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(window.location.href)
-      setCopied(true)
-    } catch {
-      window.prompt('아래 링크를 복사해서 보내주세요.', window.location.href)
-    }
-  }
-
-  return (
-    <button type="button" onClick={() => void copy()}>
-      {copied ? '링크를 복사했어요' : '참여 링크 복사'}
-    </button>
   )
 }
