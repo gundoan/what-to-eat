@@ -3,6 +3,7 @@ import type { Me } from '../../types/room'
 import { isRevoted } from '../../utils/result'
 import { MyBallot } from '../MyBallot'
 import { ResultSummary } from '../ResultSummary'
+import styles from './FinishedPhase.module.css'
 
 type Props = {
   room: RoomSnapshot
@@ -24,11 +25,13 @@ export function FinishedPhase({ room, me }: Props) {
 
       {/* 내 투표지는 마지막 판(재투표를 했으면 재투표)의 것이다. "다 좋음"이었으면 보여줄 표가 없다. */}
       {me.ballot && !me.ballot.allGood && (
-        <MyBallot
-          ballot={me.ballot}
-          menus={room.menus}
-          title={isRevoted(result.reason) ? '재투표에서 내가 낸 표' : '내가 낸 표'}
-        />
+        <div className={styles.ballot}>
+          <MyBallot
+            ballot={me.ballot}
+            menus={room.menus}
+            title={isRevoted(result.reason) ? '재투표에서 내가 낸 표' : '내가 낸 표'}
+          />
+        </div>
       )}
     </section>
   )
