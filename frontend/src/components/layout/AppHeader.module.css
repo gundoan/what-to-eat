@@ -1,0 +1,53 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.icon {
+  flex: none;
+}
+
+.bowl {
+  fill: var(--color-primary);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.steam {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/*
+ * 동글은 글자를 작게 그리는 글꼴이라 1.6배(26px → 42px)로 키워 쓴다.
+ * 줄 높이를 34px로 고정해서, 글꼴이 늦게 도착해 바뀌는 순간에도 아래 내용이 밀리지 않는다.
+ */
+.title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 34px;
+}
+
+.status {
+  flex: none;
+  padding: 5px var(--space-3);
+  border: var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
