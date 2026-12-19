@@ -115,8 +115,8 @@ export function RoomPage() {
         {room.status === 'FINISHED' && <FinishedPhase room={room} me={me} />}
 
         {/* 메뉴가 정해지면 새로 참여할 수 없으니, 참여 링크 대신 결과를 보낸다. 결과는 끝난 방에만 있다.
-            단계가 시작된 뒤에는 링크를 보낼 일이 줄어서 작은 글자 버튼으로 둔다. */}
-        {room.status !== 'FINISHED' && <CopyLinkButton variant="text" />}
+            대기 중에는 대기 화면이 큰 버튼으로 보여주고, 단계가 시작된 뒤에는 링크를 보낼 일이 줄어서 작은 글자 버튼으로 둔다. */}
+        {room.status !== 'WAITING' && room.status !== 'FINISHED' && <CopyLinkButton variant="text" />}
         {room.result && <ShareResultButton menuName={room.result.name} />}
       </div>
     </main>

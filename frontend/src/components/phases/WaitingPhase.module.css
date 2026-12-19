@@ -1,0 +1,60 @@
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 방장이 아닌 사람에게: 지금은 기다리면 된다는 안내 */
+.guide {
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--radius-hand-card);
+  background: var(--color-muted-fill);
+  font-size: 15px;
+  text-align: center;
+}
+
+.times {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* 단계별 시간: 두 줄 두 칸의 작은 카드 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: var(--line);
+  border-radius: var(--radius-small);
+  background: var(--color-card);
+}
+
+.time dt {
+  color: var(--color-ink-soft);
+  font-size: 13px;
+}
+
+.time dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
