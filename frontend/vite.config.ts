@@ -10,6 +10,11 @@ const PANEL_BASE = /^\/p\/\d+/
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // 글꼴은 아무리 작은 조각도 CSS에 끼워 넣지 않고 파일로 둔다.
+    // 끼워 넣으면 그 글자가 화면에 없어도 모두가 CSS와 함께 받게 된다(결정 72번). 다른 파일은 Vite 기본값(4KB)을 따른다.
+    assetsInlineLimit: (filePath) => (/\.woff2?$/.test(filePath) ? false : undefined),
+  },
   server: {
     proxy: {
       // 개발 중에는 /api 요청을 Spring Boot(8080)로 넘긴다. 브라우저에는 같은 주소로 보여서 CORS 설정이 필요 없다.
