@@ -21,7 +21,6 @@ import com.whattoeat.room.domain.RoomStatus;
 import com.whattoeat.room.domain.VoteTally;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -56,7 +55,7 @@ public class RoomPhaseService {
 
 	private final RoomStateAssembler assembler;
 
-	private final ApplicationEventPublisher events;
+	private final RoomChanges changes;
 
 	private final TransactionTemplate transactionTemplate;
 
@@ -66,7 +65,7 @@ public class RoomPhaseService {
 
 	RoomPhaseService(RoomRepository roomRepository, ParticipantRepository participantRepository,
 			MenuRepository menuRepository, BallotRepository ballotRepository, MergePhase mergePhase,
-			PickPhase pickPhase, RoomAccess access, RoomStateAssembler assembler, ApplicationEventPublisher events,
+			PickPhase pickPhase, RoomAccess access, RoomStateAssembler assembler, RoomChanges changes,
 			TransactionTemplate transactionTemplate, RandomGenerator random, Clock clock) {
 		this.roomRepository = roomRepository;
 		this.participantRepository = participantRepository;
@@ -76,7 +75,7 @@ public class RoomPhaseService {
 		this.pickPhase = pickPhase;
 		this.access = access;
 		this.assembler = assembler;
-		this.events = events;
+		this.changes = changes;
 		this.transactionTemplate = transactionTemplate;
 		this.random = random;
 		this.clock = clock;
@@ -106,7 +105,7 @@ public class RoomPhaseService {
 		else {
 			moveToNextPhase(room, now);
 		}
-		events.publishEvent(new RoomChangedEvent(code));
+		changes.changed(room);
 		return assembler.view(room, me);
 	}
 
@@ -169,7 +168,7 @@ public class RoomPhaseService {
 			return false;
 		}
 		moveToNextPhase(locked.get(), now);
-		events.publishEvent(new RoomChangedEvent(code));
+		changes.changed(locked.get());
 		return true;
 	}
 

@@ -20,7 +20,6 @@ import com.whattoeat.room.domain.Room;
 import com.whattoeat.room.domain.RoomStatus;
 import com.whattoeat.room.domain.VoteChoice;
 import com.whattoeat.room.domain.VoteTally;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,18 +40,18 @@ public class VoteService {
 
 	private final RoomStateAssembler assembler;
 
-	private final ApplicationEventPublisher events;
+	private final RoomChanges changes;
 
 	private final Clock clock;
 
 	VoteService(MenuRepository menuRepository, BallotRepository ballotRepository, RoomAccess access,
-			RoomPhaseService phaseService, RoomStateAssembler assembler, ApplicationEventPublisher events, Clock clock) {
+			RoomPhaseService phaseService, RoomStateAssembler assembler, RoomChanges changes, Clock clock) {
 		this.menuRepository = menuRepository;
 		this.ballotRepository = ballotRepository;
 		this.access = access;
 		this.phaseService = phaseService;
 		this.assembler = assembler;
-		this.events = events;
+		this.changes = changes;
 		this.clock = clock;
 	}
 
@@ -90,7 +89,7 @@ public class VoteService {
 		Instant now = clock.instant();
 		ballotRepository.save(allGood ? Ballot.allGood(room, me, round, now) : Ballot.of(room, me, round, choices, now));
 		phaseService.advanceIfAllDone(room, now);
-		events.publishEvent(new RoomChangedEvent(code));
+		changes.changed(room);
 		return assembler.view(room, me);
 	}
 

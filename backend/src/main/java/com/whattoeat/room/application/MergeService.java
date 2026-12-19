@@ -15,7 +15,6 @@ import com.whattoeat.room.domain.Participant;
 import com.whattoeat.room.domain.ParticipantRepository;
 import com.whattoeat.room.domain.Room;
 import com.whattoeat.room.domain.RoomStatus;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,20 +37,20 @@ public class MergeService {
 
 	private final RoomStateAssembler assembler;
 
-	private final ApplicationEventPublisher events;
+	private final RoomChanges changes;
 
 	private final Clock clock;
 
 	MergeService(ParticipantRepository participantRepository, MenuRepository menuRepository,
 			MergeGroupRepository mergeGroupRepository, RoomAccess access, RoomPhaseService phaseService,
-			RoomStateAssembler assembler, ApplicationEventPublisher events, Clock clock) {
+			RoomStateAssembler assembler, RoomChanges changes, Clock clock) {
 		this.participantRepository = participantRepository;
 		this.menuRepository = menuRepository;
 		this.mergeGroupRepository = mergeGroupRepository;
 		this.access = access;
 		this.phaseService = phaseService;
 		this.assembler = assembler;
-		this.events = events;
+		this.changes = changes;
 		this.clock = clock;
 	}
 
@@ -77,7 +76,7 @@ public class MergeService {
 		Instant now = clock.instant();
 		mergeGroupRepository.save(MergeGroup.moveInto(room, myMenu, target, now));
 		phaseService.advanceIfAllDone(room, now);
-		events.publishEvent(new RoomChangedEvent(code));
+		changes.changed(room);
 		return assembler.view(room, me);
 	}
 
@@ -93,7 +92,7 @@ public class MergeService {
 		if (!me.isMergeDone()) {
 			me.markMergeDone();
 			phaseService.advanceIfAllDone(room, clock.instant());
-			events.publishEvent(new RoomChangedEvent(code));
+			changes.changed(room);
 		}
 		return assembler.view(room, me);
 	}

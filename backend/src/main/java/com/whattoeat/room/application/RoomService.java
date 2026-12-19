@@ -16,7 +16,6 @@ import com.whattoeat.room.domain.Room;
 import com.whattoeat.room.domain.RoomCode;
 import com.whattoeat.room.domain.RoomRepository;
 import com.whattoeat.room.domain.RoomStatus;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,17 +32,17 @@ public class RoomService {
 
 	private final RoomStateAssembler assembler;
 
-	private final ApplicationEventPublisher events;
+	private final RoomChanges changes;
 
 	private final Clock clock;
 
 	RoomService(RoomRepository roomRepository, ParticipantRepository participantRepository, RoomAccess access,
-			RoomStateAssembler assembler, ApplicationEventPublisher events, Clock clock) {
+			RoomStateAssembler assembler, RoomChanges changes, Clock clock) {
 		this.roomRepository = roomRepository;
 		this.participantRepository = participantRepository;
 		this.access = access;
 		this.assembler = assembler;
-		this.events = events;
+		this.changes = changes;
 		this.clock = clock;
 	}
 
@@ -81,7 +80,7 @@ public class RoomService {
 
 		ParticipantToken token = ParticipantToken.generate();
 		Participant guest = participantRepository.save(Participant.guest(room, token.hash(), clock.instant()));
-		events.publishEvent(new RoomChangedEvent(room.getCode()));
+		changes.changed(room);
 		return new JoinResult(assembler.view(room, guest), token.value());
 	}
 
