@@ -34,6 +34,12 @@ const ERROR_MESSAGES: Record<RoomError, string> = {
   UNKNOWN: '방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요.',
 }
 
+/**
+ * 방장 카드(방장 안내 + "다음 단계로")를 단계 화면이 아래쪽에 직접 그리는 단계.
+ * 나머지 단계(대기, 랜덤 선택, 종료)에서는 지금처럼 방장 안내를 위쪽에 둔다. 랜덤 선택과 종료는 디자인 4단계에서 옮긴다.
+ */
+const HOST_CARD_STATUSES: ReadonlySet<RoomStatus> = new Set(['PROPOSING', 'MERGING', 'VOTING', 'REVOTING'])
+
 /** 풍경을 낮은 띠로 줄여서 보여주는 단계. 할 일이 많은 단계라 화면을 덜 차지하게 한다 */
 const BAND_STATUSES: ReadonlySet<RoomStatus> = new Set(['PROPOSING', 'MERGING', 'VOTING', 'REVOTING', 'RANDOM_PICK'])
 
@@ -112,7 +118,7 @@ export function RoomPage() {
       )}
       <div className={styles.body}>
         {!band && participants}
-        {me.host && <HostNote />}
+        {me.host && !HOST_CARD_STATUSES.has(room.status) && <HostNote />}
         {!connected && (
           <p role="status" className={styles.notice}>
             연결이 끊겨서 다시 연결하는 중이에요...

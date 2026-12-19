@@ -1,8 +1,10 @@
 import type { RoomActions, RoomSnapshot } from '../../hooks/useRoom'
 import type { Me } from '../../types/room'
 import { BallotForm } from '../BallotForm'
+import { HostNote } from '../layout/HostNote'
 import { PhaseStatus } from '../layout/PhaseStatus'
 import { MyBallot } from '../MyBallot'
+import { Button } from '../ui/Button'
 
 type Props = {
   room: RoomSnapshot
@@ -47,9 +49,11 @@ export function VotingPhase({ room, me, actions }: Props) {
       )}
 
       {me.host && (
-        <button type="button" onClick={actions.nextPhase}>
-          다음 단계로
-        </button>
+        <HostNote>
+          <Button variant="quiet" onClick={actions.nextPhase}>
+            다음 단계로
+          </Button>
+        </HostNote>
       )}
     </section>
   )

@@ -1,11 +1,18 @@
+/* 방장 카드: 깃발과 안내 한 줄, 그 아래에 방장 버튼(있으면) */
 .note {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
   padding: 10px 14px;
   border: var(--line);
   border-radius: var(--radius-hand-card);
   background: var(--color-card);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .flag {
