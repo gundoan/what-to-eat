@@ -17,6 +17,15 @@
   --color-hill: #b7d199;
   --color-meadow: #9ec37c;
   --color-sun: #f2cf74; /* 해, 방장 깃발 */
+  --color-leaf: #86a95e; /* 나무 잎, 조약돌 캐릭터의 이끼 */
+  --color-leaf-dark: #5c7f40; /* 이끼 위의 작은 점 */
+  --color-path: #e8d3a4; /* 풀밭으로 들어오는 오솔길 */
+  --color-mat: #fff3df; /* 돗자리 바탕 */
+  --color-mat-stripe: #c8613f; /* 돗자리 줄무늬(반투명으로 겹쳐 쓴다) */
+  --color-box: #d9a86c; /* 투표함 */
+  --color-box-lid: #e8c08a; /* 투표함 뚜껑 */
+  --color-blush: #e9867a; /* 캐릭터 볼(반투명으로 쓴다) */
+  --color-shine: #ffffff; /* 캐릭터 몸에 비친 빛 */
   --color-tag: #efe6d4; /* 작은 꼬리표 바탕 */
   --color-muted-fill: #f4ecdc; /* 방장 전용 버튼, 안내 상자 바탕 */
   --color-line-soft: #d9cdb8; /* 표 안의 옅은 줄 */

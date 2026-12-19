@@ -1,0 +1,109 @@
+/*
+ * 풍경 칸. 휴대폰에서는 화면 끝까지 닿게(본문 여백만큼 바깥으로 넓힌다) 위아래에 먹선을 긋고,
+ * 화면이 본문 폭(480px)보다 넓으면 다른 카드처럼 테두리를 두른 그림으로 둔다.
+ */
+.scene {
+  position: relative;
+  /* 캐릭터가 걸어오는 거리를 풍경 폭에 맞춰 재려고(cqw) 이 칸을 기준으로 삼는다 */
+  container-type: inline-size;
+  margin: 0 calc(-1 * var(--space-5));
+  border-block: var(--line-strong);
+  background: var(--color-sky);
+  overflow: hidden;
+}
+
+/* 그림과 같은 비율. 폭이 달라도 그림이 찌그러지지 않는다 */
+.large {
+  aspect-ratio: 390 / 230;
+}
+
+.band {
+  aspect-ratio: 390 / 110;
+}
+
+@media (min-width: 481px) {
+  .scene {
+    margin: 0;
+    border: var(--line-strong);
+    border-radius: var(--radius-hand-card);
+  }
+}
+
+.crowd {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 캐릭터 한 명의 자리. 위치와 크기는 Scene.tsx가 % 로 정한다 */
+.spot {
+  position: absolute;
+}
+
+/* 풍경 오른쪽 바깥(폭의 108%)에서 출발해 자리까지 걸어온다. 걷는 시간은 utils/crowd.ts의 WALK_DURATION과 같다 */
+.walking {
+  animation: walk-in 2.4s cubic-bezier(0.3, 0.5, 0.5, 1) var(--walk-delay) both;
+}
+
+@keyframes walk-in {
+  from {
+    translate: 108cqw 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* 캐릭터 몸: 가만히 있을 때는 숨 쉬듯 살짝 눌렸다 펴진다. 발밑을 축으로 한다 */
+.figure {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+  animation: breathe 3.6s ease-in-out var(--idle-delay) infinite both;
+}
+
+/* 걷는 동안에는 걸음마다 몸이 살짝 뜬다(0.6초 × 4걸음). 위아래(translate)와 숨쉬기(scale)는 서로 다른 속성이라 함께 돈다 */
+.walking .figure {
+  animation:
+    step 0.6s ease-in-out var(--walk-delay) 4 both,
+    breathe 3.6s ease-in-out var(--idle-delay) infinite both;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1.03 0.97;
+  }
+}
+
+@keyframes step {
+  0%,
+  50%,
+  100% {
+    translate: 0 0;
+  }
+  25%,
+  75% {
+    translate: 0 -5%;
+  }
+}
+
+/* 풍경 위에 올리는 내용(낮은 띠의 참여 인원). 캐릭터보다 위에 보인다 */
+.overlay {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 20;
+}
+
+/* 기기에서 "동작 줄이기"를 켠 사람에게는 걷기와 숨쉬기 없이 제자리에 서 있는 모습만 보여준다 */
+@media (prefers-reduced-motion: reduce) {
+  .walking,
+  .figure,
+  .walking .figure {
+    animation: none;
+  }
+}

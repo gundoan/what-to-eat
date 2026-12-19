@@ -1,0 +1,131 @@
+/* 풍경 그림. 담는 칸(Scene)을 꽉 채우고, 칸과 같은 비율이라 찌그러지지 않는다 */
+.landscape {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sun {
+  fill: var(--color-sun);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+.cloud {
+  fill: var(--color-card);
+  stroke: var(--color-ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+/* 멀리 있는 작은 구름은 선을 조금 가늘게 */
+.thin {
+  stroke-width: 1.6;
+}
+
+/* 뒤 언덕 */
+.hill {
+  fill: var(--color-hill);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+.trunk {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.leaves {
+  fill: var(--color-leaf);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+/* 앞 풀밭 */
+.meadow {
+  fill: var(--color-meadow);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+/* 오솔길 */
+.path {
+  fill: var(--color-path);
+  stroke: var(--color-ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.mat {
+  fill: var(--color-mat);
+}
+
+.stripes {
+  fill: var(--color-mat-stripe);
+  opacity: 0.8;
+}
+
+.crossStripe {
+  fill: var(--color-mat-stripe);
+  opacity: 0.45;
+}
+
+.matEdge {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* 풀잎 */
+.grass {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 작은 꽃: 흰 꽃과 노란 꽃 */
+.flowers {
+  fill: var(--color-card);
+  stroke: var(--color-ink);
+  stroke-width: 1.2;
+}
+
+.yellow {
+  fill: var(--color-sun);
+}
+
+/* 투표함 위로 삐져나온 투표지 */
+.ballot {
+  fill: var(--color-card);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.boxLid {
+  fill: var(--color-box-lid);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.box {
+  fill: var(--color-box);
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+
+/* 투표지를 넣는 구멍 */
+.slot {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
