@@ -14,6 +14,7 @@ import {
 } from '../api/rooms'
 import { ApiError } from '../api/client'
 import type { Me, ResultView, RoomState, RoomView, Vote } from '../types/room'
+import { isOlderView } from '../utils/viewOrder'
 
 export type RoomError = 'NOT_FOUND' | 'FULL' | 'UNKNOWN'
 
@@ -153,7 +154,7 @@ function toRoomError(e: unknown): RoomError {
 
 /**
  * 서버가 보낸 화면 정보(RoomView)를 반영하는 상태 변경 함수를 만든다.
- * HTTP 응답과 SSE 이벤트는 도착 순서가 바뀔 수 있어서, 서버 시각이 더 늦은(더 최신인) 정보만 반영한다.
+ * HTTP 응답과 SSE 이벤트는 도착 순서가 바뀔 수 있어서, 지금 가진 것보다 옛 정보는 버린다(isOlderView).
  * 방 상태와 내 정보는 같은 순간에 만들어진 것이라 함께 반영한다.
  */
 function withView(view: RoomView): (current: RoomScreen) => RoomScreen {
@@ -161,7 +162,7 @@ function withView(view: RoomView): (current: RoomScreen) => RoomScreen {
     if (current.phase !== 'ready') {
       return { phase: 'ready', room: toSnapshot(view.room), me: view.me, connected: true }
     }
-    if (Date.parse(view.room.serverTime) < Date.parse(current.room.serverTime)) {
+    if (isOlderView(view.room, current.room)) {
       return current
     }
     return { ...current, room: toSnapshot(view.room), me: view.me }
