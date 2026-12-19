@@ -4,14 +4,6 @@
  * 태그에 거는 모양은 :where()로 감싸 우선순위를 0으로 만든다. 그래서 컴포넌트의 CSS Modules 클래스가 항상 이긴다.
  */
 
-.field {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin: 8px 0;
-}
-
 :where(button) {
   box-sizing: border-box;
   width: 100%;
@@ -42,17 +34,6 @@
   background: var(--color-card);
   color: var(--color-ink);
   font: inherit;
-}
-
-/* "직접 설정"의 분 입력칸: 숫자 두 자리가 들어갈 만큼만 */
-.minutes {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.minutes input {
-  width: 5em;
 }
 
 .countdown {

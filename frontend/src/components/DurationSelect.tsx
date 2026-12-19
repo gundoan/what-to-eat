@@ -7,6 +7,7 @@ import {
   parseCustomMinutes,
   toCustomMinutesText,
 } from '../utils/duration'
+import styles from './DurationSelect.module.css'
 
 /** 목록에서 "직접 설정"을 뜻하는 값. 시간 값(초)과 겹치지 않는다 */
 const CUSTOM = 'custom'
@@ -48,25 +49,32 @@ export function DurationSelect({ label, value, onChange }: Props) {
   }
 
   return (
-    <div>
-      <label className="field">
-        <span>{label}</span>
-        <select value={custom ? CUSTOM : String(value)} onChange={(event) => selectOption(event.target.value)}>
-          {DURATION_PRESETS.map((seconds) => (
-            <option key={seconds} value={seconds}>
-              {formatDuration(seconds)}
-            </option>
-          ))}
-          <option value={CUSTOM}>직접 설정</option>
-        </select>
+    <div className={styles.duration}>
+      <label className={styles.row}>
+        <span className={styles.label}>{label}</span>
+        <span className={styles.selectBox}>
+          <select
+            className={styles.select}
+            value={custom ? CUSTOM : String(value)}
+            onChange={(event) => selectOption(event.target.value)}
+          >
+            {DURATION_PRESETS.map((seconds) => (
+              <option key={seconds} value={seconds}>
+                {formatDuration(seconds)}
+              </option>
+            ))}
+            <option value={CUSTOM}>직접 설정</option>
+          </select>
+        </span>
       </label>
       {custom && (
-        <label className="field">
-          <span className="hint">
+        <label className={styles.row}>
+          <span className={styles.hint}>
             {CUSTOM_MIN_MINUTES}~{CUSTOM_MAX_MINUTES}분 사이로 쓰기
           </span>
-          <span className="minutes">
+          <span className={styles.minutes}>
             <input
+              className={styles.minutesInput}
               aria-label={`${label} 직접 설정(분)`}
               inputMode="numeric"
               value={minutesText}
@@ -78,7 +86,7 @@ export function DurationSelect({ label, value, onChange }: Props) {
         </label>
       )}
       {invalid && (
-        <p role="alert">
+        <p role="alert" className={styles.alert}>
           {CUSTOM_MIN_MINUTES}~{CUSTOM_MAX_MINUTES} 사이의 숫자(분)로 써 주세요.
         </p>
       )}
