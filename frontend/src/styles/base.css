@@ -5,6 +5,9 @@
   line-height: 1.5;
   color: var(--color-ink);
   background: var(--color-paper);
+  /* 한국어는 띄어쓰기에서만 줄을 바꾼다("있어/요." 대신 "있어요."). 띄어쓰기 없이 긴 메뉴 이름만 칸을 넘지 않게 중간에서 바꾼다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 body {
