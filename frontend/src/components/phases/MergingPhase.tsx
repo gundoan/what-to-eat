@@ -1,5 +1,6 @@
 import type { RoomActions, RoomSnapshot } from '../../hooks/useRoom'
 import type { Me } from '../../types/room'
+import { mergeGuide, myMergeState } from '../../utils/merge'
 import { Countdown } from '../Countdown'
 import { MergeGroupList } from '../MergeGroupList'
 import { MergeMenuList } from '../MergeMenuList'
@@ -16,7 +17,8 @@ type Props = {
  * 다른 메뉴가 더 마음에 들면 "이 메뉴로 하기"로 내 메뉴를 그 메뉴에 넣는다. 묻지 않고 바로 된다.
  */
 export function MergingPhase({ room, me, actions }: Props) {
-  const hint = mergeHint(me)
+  // "이 메뉴로 하기"에 대한 안내. 메뉴가 없거나 정리를 끝냈으면 보여주지 않는다.
+  const hint = myMergeState(me) === 'deciding' ? mergeGuide(me) : null
 
   return (
     <section>
@@ -46,16 +48,4 @@ export function MergingPhase({ room, me, actions }: Props) {
       )}
     </section>
   )
-}
-
-/** "이 메뉴로 하기"에 대한 안내. 메뉴가 없거나 정리를 끝냈으면 보여주지 않는다. */
-function mergeHint(me: Me): string | null {
-  if (me.menuId === null || me.done) return null
-  if (me.menuJoined) {
-    return '다른 메뉴가 내 메뉴로 들어와 있어서, 내 메뉴는 다른 메뉴로 옮길 수 없어요. 투표에서 마음에 드는 메뉴에 표를 주세요.'
-  }
-  if (me.mergeTargetIds.length === 0) {
-    return '지금은 내 메뉴를 넣을 수 있는 다른 메뉴가 없어요.'
-  }
-  return '다른 메뉴가 더 마음에 들면 "이 메뉴로 하기"를 눌러요. 내 메뉴는 빠지고 그 메뉴가 남아요. 되돌릴 수 없어요.'
 }

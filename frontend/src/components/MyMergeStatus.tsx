@@ -1,4 +1,5 @@
 import type { Me } from '../types/room'
+import { mergeGuide, myMergeState } from '../utils/merge'
 
 type Props = {
   me: Me
@@ -7,18 +8,8 @@ type Props = {
 
 /** 메뉴 정리 단계에서 내 메뉴가 어떻게 됐는지와 "정리 끝냄" 버튼. */
 export function MyMergeStatus({ me, onFinish }: Props) {
-  if (me.proposal === null) {
-    return <p>메뉴를 내지 않아서 할 일이 없어요. 투표를 기다려 주세요.</p>
-  }
-  if (me.mergedInto !== null) {
-    return (
-      <p>
-        내 메뉴({me.proposal})가 &apos;{me.mergedInto}&apos;(으)로 정리됐어요. 투표만 하면 돼요.
-      </p>
-    )
-  }
-  if (me.done) {
-    return <p>정리를 끝냈어요. 다른 사람을 기다리는 중이에요.</p>
+  if (myMergeState(me) !== 'deciding') {
+    return <p>{mergeGuide(me)}</p>
   }
   return (
     <section>
