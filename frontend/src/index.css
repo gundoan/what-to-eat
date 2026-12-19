@@ -1,5 +1,5 @@
 /*
- * 아직 CSS Modules로 옮기지 않은 화면(제안, 메뉴 정리, 투표, 랜덤 선택, 결과)이 쓰는 공통 모양.
+ * 아직 CSS Modules로 옮기지 않은 화면(랜덤 선택, 결과)이 쓰는 공통 모양.
  * 지금은 색과 선만 디자인 토큰에 맞춰 두었다. 화면을 하나씩 CSS Modules로 옮기면서 여기서 지운다.
  * 태그에 거는 모양은 :where()로 감싸 우선순위를 0으로 만든다. 그래서 컴포넌트의 CSS Modules 클래스가 항상 이긴다.
  */
@@ -36,16 +36,6 @@
   font: inherit;
 }
 
-.countdown {
-  font-size: 1.5rem;
-}
-
-.menu-list,
-.merge-groups {
-  padding-left: 20px;
-}
-
-.mine,
 .hint {
   color: var(--color-ink-soft);
 }
@@ -58,11 +48,6 @@
   background: var(--color-card);
 }
 
-.buttons {
-  display: flex;
-  gap: 8px;
-}
-
 :where(button.inline) {
   width: auto;
   min-width: 52px;
@@ -71,19 +56,17 @@
   font-weight: 700;
 }
 
-/* 고른 표(+1, -1)와 랜덤 선택에서 고른 메뉴: 먹색으로 채운다 */
+/* 랜덤 선택에서 고른 메뉴: 먹색으로 채운다 */
 :where(button[aria-pressed='true']) {
   background: var(--color-ink);
   color: var(--color-card);
 }
 
-.ballot,
 .pick-list {
   padding: 0;
   list-style: none;
 }
 
-.ballot li,
 .pick-list li {
   display: flex;
   justify-content: space-between;
