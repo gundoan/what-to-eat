@@ -2,7 +2,7 @@
 
 단체(회사, 동아리, 친구 모임)에서 메뉴를 고를 때, 익명으로 메뉴를 제안하고 +1/-1로 투표해서 정하는 웹 서비스입니다.
 
-> MVP(기능 1~5)를 모두 만들어 AWS에 배포했고, 실제 휴대폰으로 확인했습니다. 써 보면서 나온 의견으로 결과 공유(기능 7)를 더했고, 결과 링크가 끝없이 남지 않게 오래된 방 정리(기능 8)를 더했습니다. 도메인을 연결하기 전이라 지금은 임시 주소로 띄워 두었습니다. 다음 순서는 디자인 → 기능 6(AI 비슷한 메뉴 표시)입니다.
+> MVP(기능 1~5)를 모두 만들어 AWS에 배포했고, 실제 휴대폰으로 확인했습니다. 써 보면서 나온 의견으로 결과 공유(기능 7)를 더했고, 결과 링크가 끝없이 남지 않게 오래된 방 정리(기능 8)를 더했습니다. 도메인을 연결하기 전이라 지금은 임시 주소로 띄워 두었습니다. 지금은 화면 디자인을 4단계로 나눠 바꾸는 중이고(1단계 공통 틀: 글꼴, 색, 버튼, 머리글과 진행 단계), 그다음은 기능 6(AI 비슷한 메뉴 표시)입니다.
 
 ## 주요 기능
 
@@ -51,8 +51,8 @@
 |---|---|
 | 백엔드 | Java 25, Spring Boot 4.2 (Spring MVC), Spring Data JPA, Gradle |
 | DB | MySQL 9.7, Flyway (테이블 변경 이력 관리) |
-| 테스트 | JUnit 6, Testcontainers (테스트할 때 실제 MySQL을 띄움) |
-| 프론트 | React 19, TypeScript, Vite |
+| 테스트 | JUnit 6, Testcontainers (테스트할 때 실제 MySQL을 띄움), Vitest (프론트 계산 로직) |
+| 프론트 | React 19, TypeScript, Vite, CSS Modules + CSS 변수(디자인 토큰), 글꼴 Pretendard·동글 |
 | 인프라 | Docker, Docker Compose, Caddy (HTTPS), GitHub Actions (CI), AWS EC2 (서버 한 대) |
 | AI (예정) | Claude Haiku 5.5 (기능 6의 비슷한 메뉴 표시) |
 
@@ -128,6 +128,13 @@ cd backend
 ```
 
 Docker Desktop이 켜져 있어야 합니다. 테스트가 테스트 전용 MySQL을 자동으로 띄우고 끝나면 지웁니다.
+
+프론트의 계산 로직(예: 방 상태를 진행 단계 칸으로 바꾸기) 테스트는 이렇게 돌립니다. 서버나 Docker가 없어도 됩니다.
+
+```bash
+cd frontend
+npm test
+```
 
 배포 전에는 [docs/manual-test.md](docs/manual-test.md)의 체크리스트를 따라 여러 명 테스트 화면에서 화면을 직접 확인합니다.
 
