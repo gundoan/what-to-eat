@@ -114,8 +114,9 @@ class RoomStateAssembler {
 			.filter(participant -> participant.hasFinished(status, menuByParticipantId.get(participant.getId()),
 					ballotByParticipantId.get(participant.getId())))
 			.count();
-		RoomState state = new RoomState(room.getCode(), status, room.getPhaseDurations(), participants.size(),
-				connectedCount(room, alsoConnected), room.getPhaseEndsAt(), clock.instant(), items(remaining), doneCount,
+		RoomState state = new RoomState(room.getCode(), room.getVersion(), status, room.getPhaseDurations(),
+				participants.size(), connectedCount(room, alsoConnected), room.getPhaseEndsAt(), clock.instant(),
+				items(remaining), doneCount,
 				groupItems(groups, menus), voteCandidates(status, remaining, revoteCandidates),
 				firstRoundScores(status, remaining, firstRound),
 				revoteScores(room, revoteCandidates, revote), activeTurn.map(PickTurn::getTurnNumber).orElse(null),

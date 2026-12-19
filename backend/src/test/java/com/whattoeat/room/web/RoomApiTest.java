@@ -316,11 +316,12 @@ class RoomApiTest {
 
 			// 응답에 정해진 항목 말고는 아무것도 없어야 한다. 항목이 하나라도 늘면 이 테스트가 알려준다.
 			// connectedCount(지금 접속 중)는 숫자뿐이고 누가 접속 중인지는 없어서 넣어도 된다.
+			// version은 방이 몇 번 바뀌었는지만 알려 준다. 바뀔 때마다 SSE가 오므로 원래 알 수 있던 것이고, 누가 바꿨는지는 없다.
 			Map<String, Object> response = JsonPath.read(body, "$");
 			Map<String, Object> roomState = JsonPath.read(body, "$.room");
 			Map<String, Object> me = JsonPath.read(body, "$.me");
 			assertThat(response).containsOnlyKeys("room", "me");
-			assertThat(roomState).containsOnlyKeys("code", "status", "phaseDurations", "participantCount",
+			assertThat(roomState).containsOnlyKeys("code", "version", "status", "phaseDurations", "participantCount",
 					"connectedCount", "phaseEndsAt", "serverTime", "menus", "doneCount", "mergeGroups", "voteCandidates",
 					"voteScores", "revoteScores", "pickTurn", "result");
 			assertThat(me).containsOnlyKeys("host", "proposal", "allGood", "menuId", "mergedInto", "menuJoined",
