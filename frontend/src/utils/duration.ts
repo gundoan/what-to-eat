@@ -43,6 +43,12 @@ export function formatDuration(seconds: number): string {
   return `${minutes}분 ${rest}초`
 }
 
+/** 남은 시간(초)을 시계처럼 쓴다. 65 → "1:05", 5 → "0:05". 단계 시간은 60분까지라 "60:00"이 가장 길다 */
+export function formatClock(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
+}
+
 /** 지금 단계를 방장이 "제한 없음"으로 정했는지. 재투표는 투표 시간을 같이 쓴다. */
 export function phaseHasNoLimit(status: RoomStatus, durations: PhaseDurations): boolean {
   switch (status) {

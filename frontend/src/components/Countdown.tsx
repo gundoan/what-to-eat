@@ -1,6 +1,6 @@
 import { useCountdown } from '../hooks/useCountdown'
 import type { RoomSnapshot } from '../hooks/useRoom'
-import { phaseHasNoLimit } from '../utils/duration'
+import { formatClock, phaseHasNoLimit } from '../utils/duration'
 
 type Props = {
   room: RoomSnapshot
@@ -17,11 +17,9 @@ export function Countdown({ room }: Props) {
   }
   if (remaining === null) return null
 
-  const minutes = Math.floor(remaining / 60)
-  const seconds = String(remaining % 60).padStart(2, '0')
   return (
     <p className="countdown" aria-live="polite">
-      남은 시간 <strong>{`${minutes}:${seconds}`}</strong>
+      남은 시간 <strong>{formatClock(remaining)}</strong>
     </p>
   )
 }
