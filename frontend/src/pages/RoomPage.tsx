@@ -1,5 +1,9 @@
 import { Link, useParams } from 'react-router'
 import { CopyLinkButton } from '../components/CopyLinkButton'
+import { AppHeader } from '../components/layout/AppHeader'
+import { HostNote } from '../components/layout/HostNote'
+import { ParticipantCount } from '../components/layout/ParticipantCount'
+import { PhaseTrail } from '../components/layout/PhaseTrail'
 import { FinishedPhase } from '../components/phases/FinishedPhase'
 import { MergingPhase } from '../components/phases/MergingPhase'
 import { ProposingPhase } from '../components/phases/ProposingPhase'
@@ -10,6 +14,7 @@ import { ResultSummary } from '../components/ResultSummary'
 import { ShareResultButton } from '../components/ShareResultButton'
 import { useRoom, type RoomError } from '../hooks/useRoom'
 import type { RoomStatus } from '../types/room'
+import styles from './RoomPage.module.css'
 
 const STATUS_LABELS: Record<RoomStatus, string> = {
   WAITING: '대기 중',
@@ -32,31 +37,48 @@ export function RoomPage() {
   const { screen, actions, actionError } = useRoom(code)
 
   if (screen.phase === 'loading') {
-    return <main>방에 들어가는 중...</main>
+    return (
+      <main>
+        <AppHeader />
+        <div className={styles.body}>
+          <p className={styles.notice}>방에 들어가는 중...</p>
+        </div>
+      </main>
+    )
   }
 
   if (screen.phase === 'error') {
     return (
       <main>
-        <p role="alert">{ERROR_MESSAGES[screen.error]}</p>
-        <Link to="/">새 방 만들기</Link>
+        <AppHeader />
+        <div className={styles.body}>
+          <p role="alert" className={styles.alert}>
+            {ERROR_MESSAGES[screen.error]}
+          </p>
+          <Link to="/">새 방 만들기</Link>
+        </div>
       </main>
     )
   }
 
   if (screen.phase === 'result') {
     // 참여하지 않은 사람이 메뉴가 정해진 방을 열었다. 참여 인원이나 내 표 없이 결과만 보여준다.
+    // 참여하지 않았으니 진행 단계도 보여주지 않는다.
     const { result, voteScores, revoteScores } = screen.result
     return (
       <main>
-        <h1>뭐먹지?</h1>
-        <p className="status">이 방은 메뉴가 정해졌어요</p>
-        <p>메뉴가 정해진 뒤에는 새로 참여할 수 없어요. 결과만 볼 수 있어요.</p>
-        <ResultSummary result={result} voteScores={voteScores} revoteScores={revoteScores} />
-        <ShareResultButton menuName={result.name} />
-        <p>
-          <Link to="/">새 방 만들기</Link>
-        </p>
+        <AppHeader status={STATUS_LABELS.FINISHED} />
+        <div className={styles.body}>
+          <div>
+            <p className={styles.lead}>이 방은 메뉴가 정해졌어요</p>
+            <p className={styles.sub}>메뉴가 정해진 뒤에는 새로 참여할 수 없어요. 결과만 볼 수 있어요.</p>
+          </div>
+          <ResultSummary result={result} voteScores={voteScores} revoteScores={revoteScores} />
+          <ShareResultButton menuName={result.name} />
+          <p>
+            <Link to="/">새 방 만들기</Link>
+          </p>
+        </div>
       </main>
     )
   }
@@ -64,30 +86,39 @@ export function RoomPage() {
   const { room, me, connected } = screen
   return (
     <main>
-      <h1>뭐먹지?</h1>
-      <p className="status">{STATUS_LABELS[room.status]}</p>
-      <p>
-        참여 인원 <strong>{room.participantCount}명</strong> · 지금 접속 중 <strong>{room.connectedCount}명</strong>
-      </p>
-      {me.host && <p className="badge">내가 방장이에요. 다른 사람에게는 보이지 않아요.</p>}
-      {!connected && <p role="status">연결이 끊겨서 다시 연결하는 중이에요...</p>}
-      {actionError && <p role="alert">{actionError}</p>}
+      <AppHeader status={STATUS_LABELS[room.status]} />
+      <PhaseTrail status={room.status} />
+      <div className={styles.body}>
+        <ParticipantCount participantCount={room.participantCount} connectedCount={room.connectedCount} />
+        {me.host && <HostNote />}
+        {!connected && (
+          <p role="status" className={styles.notice}>
+            연결이 끊겨서 다시 연결하는 중이에요...
+          </p>
+        )}
+        {actionError && (
+          <p role="alert" className={styles.alert}>
+            {actionError}
+          </p>
+        )}
 
-      {room.status === 'WAITING' && (
-        <WaitingPhase me={me} phaseDurations={room.phaseDurations} onStart={actions.nextPhase} />
-      )}
-      {room.status === 'PROPOSING' && <ProposingPhase room={room} me={me} actions={actions} />}
-      {room.status === 'MERGING' && <MergingPhase room={room} me={me} actions={actions} />}
-      {(room.status === 'VOTING' || room.status === 'REVOTING') && (
-        // key를 단계로 줘서, 재투표가 시작되면 고르던 표를 버리고 새 투표지로 시작한다.
-        <VotingPhase key={room.status} room={room} me={me} actions={actions} />
-      )}
-      {room.status === 'RANDOM_PICK' && <RandomPickPhase room={room} me={me} actions={actions} />}
-      {room.status === 'FINISHED' && <FinishedPhase room={room} me={me} />}
+        {room.status === 'WAITING' && (
+          <WaitingPhase me={me} phaseDurations={room.phaseDurations} onStart={actions.nextPhase} />
+        )}
+        {room.status === 'PROPOSING' && <ProposingPhase room={room} me={me} actions={actions} />}
+        {room.status === 'MERGING' && <MergingPhase room={room} me={me} actions={actions} />}
+        {(room.status === 'VOTING' || room.status === 'REVOTING') && (
+          // key를 단계로 줘서, 재투표가 시작되면 고르던 표를 버리고 새 투표지로 시작한다.
+          <VotingPhase key={room.status} room={room} me={me} actions={actions} />
+        )}
+        {room.status === 'RANDOM_PICK' && <RandomPickPhase room={room} me={me} actions={actions} />}
+        {room.status === 'FINISHED' && <FinishedPhase room={room} me={me} />}
 
-      {/* 메뉴가 정해지면 새로 참여할 수 없으니, 참여 링크 대신 결과를 보낸다. 결과는 끝난 방에만 있다. */}
-      {room.status !== 'FINISHED' && <CopyLinkButton />}
-      {room.result && <ShareResultButton menuName={room.result.name} />}
+        {/* 메뉴가 정해지면 새로 참여할 수 없으니, 참여 링크 대신 결과를 보낸다. 결과는 끝난 방에만 있다.
+            단계가 시작된 뒤에는 링크를 보낼 일이 줄어서 작은 글자 버튼으로 둔다. */}
+        {room.status !== 'FINISHED' && <CopyLinkButton variant="text" />}
+        {room.result && <ShareResultButton menuName={room.result.name} />}
+      </div>
     </main>
   )
 }

@@ -1,0 +1,40 @@
+/* 머리글과 진행 단계 아래의 내용: 위에서 아래로 같은 간격으로 쌓는다 */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: var(--space-4);
+}
+
+/* 잠깐 보이는 안내(들어가는 중, 다시 연결하는 중) */
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-small);
+  background: var(--color-muted-fill);
+  font-size: 14px;
+}
+
+/* 요청이 실패했을 때 */
+.alert {
+  margin: 0;
+  padding: 10px 14px;
+  border: var(--line);
+  border-radius: var(--radius-small);
+  background: var(--color-highlight);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 참여하지 않은 사람이 보는 결과 화면의 첫 줄 */
+.lead {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.sub {
+  margin: var(--space-1) 0 0;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+}
