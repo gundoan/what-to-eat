@@ -11,7 +11,9 @@ import { RandomPickPhase } from '../components/phases/RandomPickPhase'
 import { VotingPhase } from '../components/phases/VotingPhase'
 import { WaitingPhase } from '../components/phases/WaitingPhase'
 import { ResultSummary } from '../components/ResultSummary'
+import { Scene } from '../components/scene/Scene'
 import { ShareResultButton } from '../components/ShareResultButton'
+import { useCrowdSeed } from '../hooks/useCrowdSeed'
 import { useRoom, type RoomError } from '../hooks/useRoom'
 import type { RoomStatus } from '../types/room'
 import styles from './RoomPage.module.css'
@@ -32,9 +34,13 @@ const ERROR_MESSAGES: Record<RoomError, string> = {
   UNKNOWN: '방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요.',
 }
 
+/** 풍경을 낮은 띠로 줄여서 보여주는 단계. 할 일이 많은 단계라 화면을 덜 차지하게 한다 */
+const BAND_STATUSES: ReadonlySet<RoomStatus> = new Set(['PROPOSING', 'MERGING', 'VOTING', 'REVOTING', 'RANDOM_PICK'])
+
 export function RoomPage() {
   const { code = '' } = useParams()
   const { screen, actions, actionError } = useRoom(code)
+  const crowdSeed = useCrowdSeed(code)
 
   if (screen.phase === 'loading') {
     return (
@@ -84,12 +90,28 @@ export function RoomPage() {
   }
 
   const { room, me, connected } = screen
+  const band = BAND_STATUSES.has(room.status)
+  const participants = (
+    <ParticipantCount participantCount={room.participantCount} connectedCount={room.connectedCount} compact={band} />
+  )
   return (
     <main>
       <AppHeader status={STATUS_LABELS[room.status]} />
       <PhaseTrail status={room.status} />
+      {/* 대기 중에는 큰 풍경에 캐릭터가 모이고, 단계가 시작되면 낮은 띠로 줄인다. 결과 화면의 풍경은 디자인 4단계에서 만든다 */}
+      {room.status === 'WAITING' && <Scene size="large" count={room.participantCount} seed={crowdSeed} />}
+      {band && (
+        <Scene
+          size="band"
+          count={room.participantCount}
+          seed={crowdSeed}
+          ballotBox={room.status === 'VOTING' || room.status === 'REVOTING'}
+        >
+          {participants}
+        </Scene>
+      )}
       <div className={styles.body}>
-        <ParticipantCount participantCount={room.participantCount} connectedCount={room.connectedCount} />
+        {!band && participants}
         {me.host && <HostNote />}
         {!connected && (
           <p role="status" className={styles.notice}>
