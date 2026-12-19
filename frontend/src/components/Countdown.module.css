@@ -1,0 +1,23 @@
+/* 남은 시간: 모래시계 그림 + "남은 시간 4:12". 글자와 숫자 사이는 gap으로 띄운다 */
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* 숫자마다 폭이 같은 글꼴 모양으로 써서, 1초마다 숫자가 바뀌어도 글자가 좌우로 흔들리지 않게 한다 */
+.clock {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}

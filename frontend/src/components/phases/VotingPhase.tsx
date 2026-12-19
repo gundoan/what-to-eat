@@ -1,7 +1,7 @@
 import type { RoomActions, RoomSnapshot } from '../../hooks/useRoom'
 import type { Me } from '../../types/room'
 import { BallotForm } from '../BallotForm'
-import { Countdown } from '../Countdown'
+import { PhaseStatus } from '../layout/PhaseStatus'
 import { MyBallot } from '../MyBallot'
 
 type Props = {
@@ -20,10 +20,7 @@ export function VotingPhase({ room, me, actions }: Props) {
 
   return (
     <section>
-      <Countdown room={room} />
-      <p>
-        {room.participantCount}명 중 {room.doneCount}명 끝냄
-      </p>
+      <PhaseStatus room={room} />
 
       {revote && (
         <>

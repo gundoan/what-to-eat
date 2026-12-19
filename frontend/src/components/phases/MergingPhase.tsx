@@ -1,7 +1,7 @@
 import type { RoomActions, RoomSnapshot } from '../../hooks/useRoom'
 import type { Me } from '../../types/room'
 import { mergeGuide, myMergeState } from '../../utils/merge'
-import { Countdown } from '../Countdown'
+import { PhaseStatus } from '../layout/PhaseStatus'
 import { MergeGroupList } from '../MergeGroupList'
 import { MergeMenuList } from '../MergeMenuList'
 import { MyMergeStatus } from '../MyMergeStatus'
@@ -22,10 +22,7 @@ export function MergingPhase({ room, me, actions }: Props) {
 
   return (
     <section>
-      <Countdown room={room} />
-      <p>
-        {room.participantCount}명 중 {room.doneCount}명 끝냄
-      </p>
+      <PhaseStatus room={room} />
 
       <MyMergeStatus me={me} onFinish={actions.finishMerge} />
 

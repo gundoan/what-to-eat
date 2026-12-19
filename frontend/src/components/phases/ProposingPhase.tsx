@@ -1,6 +1,6 @@
 import type { RoomActions, RoomSnapshot } from '../../hooks/useRoom'
 import type { Me } from '../../types/room'
-import { Countdown } from '../Countdown'
+import { PhaseStatus } from '../layout/PhaseStatus'
 import { MenuList } from '../MenuList'
 import { ProposalForm } from '../ProposalForm'
 
@@ -13,10 +13,7 @@ type Props = {
 export function ProposingPhase({ room, me, actions }: Props) {
   return (
     <section>
-      <Countdown room={room} />
-      <p>
-        {room.participantCount}명 중 {room.doneCount}명 끝냄
-      </p>
+      <PhaseStatus room={room} />
 
       <ProposalForm me={me} onPropose={actions.propose} onAllGood={actions.allGood} />
 
