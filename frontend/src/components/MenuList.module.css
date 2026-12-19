@@ -1,0 +1,31 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 메뉴 칩 하나. 30자 메뉴처럼 화면 폭보다 길면 칩 안에서 줄을 바꾼다 */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: var(--line);
+  border-radius: var(--radius-hand-b);
+  background: var(--color-card);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+}

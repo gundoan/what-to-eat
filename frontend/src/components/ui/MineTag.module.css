@@ -1,0 +1,12 @@
+/* 작은 꼬리표. 글자색(보조 글자)과 바탕의 명암비는 5.0:1이라 12px 글자도 읽기 기준(4.5:1)을 넘는다 */
+.tag {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-tag);
+  color: var(--color-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}

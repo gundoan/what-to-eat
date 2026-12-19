@@ -5,6 +5,7 @@ import { PhaseStatus } from '../layout/PhaseStatus'
 import { MenuList } from '../MenuList'
 import { ProposalForm } from '../ProposalForm'
 import { Button } from '../ui/Button'
+import layout from './PhaseLayout.module.css'
 
 type Props = {
   room: RoomSnapshot
@@ -12,15 +13,20 @@ type Props = {
   actions: RoomActions
 }
 
+/** 제안 단계: 상태 줄 → 내 제안 → 제안된 메뉴 → (방장이면) 방장 카드 순서로 쌓는다. */
 export function ProposingPhase({ room, me, actions }: Props) {
+  const count = room.menus.length
+
   return (
-    <section>
+    <section className={layout.phase}>
       <PhaseStatus room={room} />
 
       <ProposalForm me={me} onPropose={actions.propose} onAllGood={actions.allGood} />
 
-      <h2>제안된 메뉴</h2>
-      <MenuList menus={room.menus} myMenuId={me.menuId} />
+      <div className={layout.group}>
+        <h2 className={layout.heading}>제안된 메뉴{count > 0 && ` ${count}개`}</h2>
+        <MenuList menus={room.menus} myMenuId={me.menuId} />
+      </div>
 
       {me.host && (
         <HostNote>

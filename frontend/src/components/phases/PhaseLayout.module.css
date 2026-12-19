@@ -1,0 +1,40 @@
+/* 제안, 메뉴 정리, 투표 화면이 같이 쓰는 배치. 화면마다 따로 두면 간격이 조금씩 달라져서 한곳에 모았다 */
+
+/* 단계 화면 전체: 위에서 아래로 같은 간격으로 쌓는다 */
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 제목이 있는 묶음(제안된 메뉴, 남은 메뉴, 정리 현황): 제목과 내용 사이는 조금 좁게 */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* 버튼 위아래의 짧은 안내("되돌릴 수 없어요" 등) */
+.hint {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+/* 지금 내 처지를 알려 주는 안내 상자(다 좋음을 눌렀어요, 내 메뉴가 정리됐어요 등) */
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-hand-card);
+  background: var(--color-muted-fill);
+  font-size: 14px;
+  line-height: 20px;
+}
