@@ -1,0 +1,64 @@
+/* 크기와 여백을 모두 여기서 정한다. 전역 button 모양(index.css)은 우선순위가 0이라 이 클래스가 항상 이긴다. */
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--space-4);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.primary {
+  min-height: 56px;
+  border: var(--line-strong);
+  border-radius: var(--radius-hand-a);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: var(--shadow-press);
+}
+
+.secondary {
+  min-height: 52px;
+  border: var(--line-strong);
+  border-radius: var(--radius-hand-b);
+  background: var(--color-card);
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: var(--shadow-press-small);
+}
+
+.text {
+  min-height: var(--touch);
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 누르면 그림자 높이만큼 내려가서, 실제로 눌린 것처럼 보인다 */
+.primary:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.secondary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: none;
+}
