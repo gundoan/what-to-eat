@@ -52,6 +52,16 @@
   text-underline-offset: 4px;
 }
 
+/* 방장 카드 안의 버튼처럼 가끔만 누르는 것: 그림자 없이 낮고 옅게 그려서 화면의 주요 버튼과 구별한다 */
+.quiet {
+  min-height: var(--touch);
+  border: var(--line);
+  border-radius: var(--radius-small);
+  background: var(--color-muted-fill);
+  font-size: 15px;
+  font-weight: 600;
+}
+
 /* 누르면 그림자 높이만큼 내려가서, 실제로 눌린 것처럼 보인다 */
 .primary:active:not(:disabled) {
   transform: translateY(4px);

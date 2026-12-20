@@ -1,0 +1,19 @@
+/*
+ * "이 메뉴로 하기": 누르면 바로 되고 되돌릴 수 없어서, 주황으로 칠하지 않고 테두리만 있는 작은 버튼으로 둔다.
+ * 전역 button 모양(index.css)은 우선순위가 0이라, 여기서 정한 값이 이긴다. 폭과 바깥 여백도 여기서 다시 정한다.
+ */
+.move {
+  width: auto;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}

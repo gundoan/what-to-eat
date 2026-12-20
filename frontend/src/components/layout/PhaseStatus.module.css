@@ -1,0 +1,22 @@
+/* 시안의 상태 줄. 좁은 화면에서 한 줄에 다 들어가지 않으면 끝낸 사람 수가 아랫줄로 내려간다 */
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 6px 14px;
+  border: var(--line);
+  border-radius: var(--radius-small);
+  background: var(--color-card);
+}
+
+/* 남은 시간이 없는 단계에서도 오른쪽에 붙어 있게 한다 */
+.done {
+  margin: 0 0 0 auto;
+  font-size: 14px;
+  line-height: 20px;
+}

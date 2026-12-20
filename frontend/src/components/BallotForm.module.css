@@ -1,0 +1,72 @@
+.ballot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* "남은 표 2개"와 오른쪽의 동그라미 두 개 */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.remaining {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.tokens {
+  display: flex;
+  gap: 6px;
+}
+
+/* 쓴 표: 빈 동그라미 */
+.token {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: var(--line-strong);
+  border-radius: 50%;
+  background: var(--color-card);
+}
+
+/* 남은 표: 주황으로 채운 동그라미 */
+.left {
+  background: var(--color-primary);
+}
+
+/* +1과 -1 버튼. 전역 button 모양(index.css)은 우선순위가 0이라, 여기서 정한 값이 이긴다 */
+.point {
+  box-sizing: border-box;
+  width: 52px;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0;
+  border: var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.point:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* 고른 표: +1은 주황, -1은 파랑. 흰 글자와의 명암비는 주황 5.3:1, 파랑 7.1:1이다. 색만으로 가르지 않게 글자도 그대로 둔다 */
+.plus[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.minus[aria-pressed='true'] {
+  background: var(--color-minus);
+  color: var(--color-on-primary);
+}

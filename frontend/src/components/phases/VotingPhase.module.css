@@ -1,0 +1,16 @@
+/* 재투표 안내 상자: 왜 다시 투표하는지 한 줄, 그 아래 작은 글씨로 또 동점이면 어떻게 되는지 */
+.revote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.revote p {
+  margin: 0;
+}
+
+.sub {
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  line-height: 19px;
+}

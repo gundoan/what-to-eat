@@ -1,4 +1,7 @@
 import type { MenuItem } from '../types/room'
+import layout from './phases/PhaseLayout.module.css'
+import { MenuRow } from './ui/MenuRow'
+import styles from './MergeMenuList.module.css'
 
 type Props = {
   menus: MenuItem[]
@@ -16,17 +19,15 @@ export function MergeMenuList({ menus, myMenuId, targetIds, onMergeInto }: Props
   const targets = new Set(targetIds)
 
   return (
-    <ul className="menu-list">
+    <ul className={layout.rows}>
       {menus.map((menu) => (
-        <li key={menu.id}>
-          {menu.name}
-          {menu.id === myMenuId && <span className="mine"> (내 메뉴)</span>}
+        <MenuRow key={menu.id} name={menu.name} mine={menu.id === myMenuId}>
           {targets.has(menu.id) && (
-            <button type="button" className="inline" onClick={() => onMergeInto(menu.id)}>
+            <button type="button" className={styles.move} onClick={() => onMergeInto(menu.id)}>
               이 메뉴로 하기
             </button>
           )}
-        </li>
+        </MenuRow>
       ))}
     </ul>
   )

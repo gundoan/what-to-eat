@@ -1,0 +1,42 @@
+.proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 지금 내 제안: 아래 메뉴 칩과 같은 꼴의 작은 상자로 왼쪽에 붙인다 */
+.current {
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-hand-b);
+  background: var(--color-tag);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: var(--line-strong);
+  border-radius: var(--radius-hand-b);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+  /* 16px보다 작으면 아이폰이 입력칸을 누를 때 화면을 확대한다 */
+  font-size: 16px;
+}
+
+.input::placeholder {
+  color: var(--color-ink-soft);
+}
