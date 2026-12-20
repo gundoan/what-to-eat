@@ -11,11 +11,11 @@ import {
   type Slot,
 } from '../../utils/crowd'
 import { Character } from './Character'
-import { BandLandscape, LargeLandscape } from './Landscape'
+import { BandLandscape, LargeLandscape, ResultLandscape } from './Landscape'
 import styles from './Scene.module.css'
 
 type Props = {
-  /** large: 대기 화면의 큰 풍경, band: 다른 단계의 낮은 띠 */
+  /** large: 대기 화면의 큰 풍경, band: 다른 단계의 낮은 띠, result: 결과 화면의 큰 풍경(가운데에 그릇) */
   size: SceneSize
   /** 참여 인원. 이만큼 캐릭터가 나온다 */
   count: number
@@ -25,6 +25,8 @@ type Props = {
   ballotBox?: boolean
   /** 풍경 왼쪽 위에 올릴 내용(낮은 띠에서는 참여 인원) */
   children?: ReactNode
+  /** 결과 화면에서 그릇 위쪽 가운데에 올릴 리본(결정된 메뉴). 캐릭터보다 위에 보인다 */
+  banner?: ReactNode
 }
 
 /** CSS 변수(--이름)도 넣을 수 있는 style */
@@ -33,15 +35,18 @@ type StyleWithVars = CSSProperties & Record<`--${string}`, string>
 /**
  * 방 화면 위쪽의 풍경과 캐릭터 무리. 캐릭터는 장식이라 화면 낭독기는 읽지 않는다.
  * 이 화면을 연 뒤에 새로 들어온 사람의 캐릭터만 오솔길 쪽에서 걸어 들어온다.
+ * 결과 화면에서는 캐릭터가 그릇 둘레에 서서, 뚜껑이 열리면 세 번 깡충 뛴다.
  */
-export function Scene({ size, count, seed, ballotBox = false, children }: Props) {
+export function Scene({ size, count, seed, ballotBox = false, children, banner }: Props) {
   const walkDelays = useWalkDelays(count)
   const slots = crowdSlots(size)
   const shown = Math.min(count, slots.length)
 
   return (
     <div className={`${styles.scene} ${styles[size]}`}>
-      {size === 'large' ? <LargeLandscape /> : <BandLandscape ballotBox={ballotBox} />}
+      {size === 'large' && <LargeLandscape />}
+      {size === 'band' && <BandLandscape ballotBox={ballotBox} />}
+      {size === 'result' && <ResultLandscape />}
       <div className={styles.crowd} aria-hidden="true">
         {slots.slice(0, shown).map((slot, index) => {
           const walkDelay = walkDelays.get(index)
@@ -60,6 +65,7 @@ export function Scene({ size, count, seed, ballotBox = false, children }: Props)
         })}
       </div>
       {children && <div className={styles.overlay}>{children}</div>}
+      {banner && <div className={styles.banner}>{banner}</div>}
     </div>
   )
 }

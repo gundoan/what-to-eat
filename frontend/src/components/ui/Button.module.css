@@ -1,4 +1,4 @@
-/* 크기와 여백을 모두 여기서 정한다. 전역 button 모양(index.css)은 우선순위가 0이라 이 클래스가 항상 이긴다. */
+/* 버튼 모양을 모두 여기서 정한다. 전역 button 모양이 없어서 글꼴(font: inherit)과 커서도 여기서 정한다. */
 .button {
   display: flex;
   align-items: center;
@@ -10,6 +10,8 @@
   padding: 0 var(--space-4);
   color: var(--color-ink);
   font: inherit;
+  /* 버튼처럼 보이는 링크(ButtonLink)도 이 모양을 쓴다 */
+  text-decoration: none;
   cursor: pointer;
   transition:
     transform 80ms ease-out,

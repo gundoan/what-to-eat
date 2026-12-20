@@ -62,7 +62,15 @@
 }
 
 .minutesInput {
+  box-sizing: border-box;
   width: 5em;
+  min-height: var(--touch);
+  padding: 0 var(--space-3);
+  border: var(--line);
+  border-radius: var(--radius-small);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
   text-align: right;
 }
 

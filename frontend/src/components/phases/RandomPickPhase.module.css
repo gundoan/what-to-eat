@@ -1,0 +1,29 @@
+/* 뽑히지 않은 사람의 카드: 누군가 정하고 있으니 기다리면 된다 */
+.waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: var(--line);
+  border-radius: var(--radius-hand-card);
+  background: var(--color-card);
+}
+
+/* 주사위 그림을 첫 줄 가운데 높이에 맞춘다 */
+.waiting > svg {
+  margin-top: 2px;
+}
+
+.waitingText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* 방장에게만 보이는 뽑기 차례(2번째부터) */
+.turn {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+}

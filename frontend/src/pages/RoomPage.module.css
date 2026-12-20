@@ -26,15 +26,28 @@
   font-weight: 600;
 }
 
-/* 참여하지 않은 사람이 보는 결과 화면의 첫 줄 */
+/* 참여하지 않은 사람이 보는 결과 화면: 진행 단계가 없어서 머리글 바로 아래에 풍경을 둔다 */
+.outsiderScene {
+  margin-top: var(--space-4);
+}
+
+/* 이 방은 끝났다는 안내 */
+.closed {
+  padding: 12px 14px;
+  border-radius: var(--radius-hand-card);
+  background: var(--color-muted-fill);
+}
+
 .lead {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
+  line-height: 22px;
 }
 
 .sub {
   margin: var(--space-1) 0 0;
   color: var(--color-ink-soft);
   font-size: 14px;
+  line-height: 20px;
 }

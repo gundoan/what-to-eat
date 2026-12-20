@@ -1,0 +1,89 @@
+/*
+ * 결정된 메뉴 리본. 자리(풍경 위쪽 가운데)와 폭은 Scene이 정하고, 이 칸은 그 폭을 채운다.
+ * 크기는 모두 풍경 폭에 대한 비율(cqw)이라 화면 폭이 달라도 그릇과의 자리가 그대로다. 시안(390 폭)의 px 값을 390으로 나눠 쓴다.
+ */
+.banner {
+  position: relative;
+}
+
+/* 리본 그림: 글자 칸에 맞춰 늘어난다(이름이 두세 줄이 되어도 리본 안에 든다). 늘어나도 선 굵기는 그대로 둔다 */
+.ribbon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ribbon path {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 리본 양 끝의 접힌 꼬리 */
+.tails {
+  fill: var(--color-muted-fill);
+}
+
+.cloth {
+  fill: var(--color-card);
+}
+
+.title {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(70 / 390 * 100cqw);
+  margin: 0;
+  padding: calc(9 / 390 * 100cqw) calc(32 / 390 * 100cqw);
+  text-align: center;
+}
+
+/* 좁은 화면에서도 읽을 수 있게 11px보다 작아지지 않는다 */
+.label {
+  color: var(--color-primary);
+  font-size: max(11px, calc(12 / 390 * 100cqw));
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.16em;
+}
+
+/*
+ * 메뉴 이름. 동글은 글자를 작게 그리는 글꼴이라 시안의 크기에 1.6배를 곱했다. 이름이 길수록 작게 쓴다(utils/result.ts의 bannerSize).
+ * 리본이 열린 뚜껑에 닿지 않으려면 이름 칸이 풍경 폭의 약 65/390를 넘으면 안 된다. 그래서 두 줄 이상이 될 수 있는 크기는 줄 간격을 좁힌다.
+ * 동글은 글자 위아래에 빈 곳이 넉넉해서, 줄 간격을 글자 크기만큼으로 줄여도 줄끼리 붙어 보이지 않는다.
+ */
+.name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  line-height: 1.25;
+  /* 두 줄이 되면 두 줄의 길이를 비슷하게 나눈다 */
+  text-wrap: balance;
+}
+
+/* 한글 6자까지: 한 줄 */
+.large {
+  font-size: calc(42 / 390 * 100cqw);
+}
+
+/* 한글 8자까지: 한 줄 */
+.medium {
+  font-size: calc(34 / 390 * 100cqw);
+}
+
+/* 한글 16자까지: 두 줄까지 */
+.small {
+  font-size: calc(27 / 390 * 100cqw);
+  line-height: 1.05;
+}
+
+/* 그보다 길면(30자까지): 세 줄까지 */
+.tiny {
+  font-size: calc(21 / 390 * 100cqw);
+  line-height: 1;
+}

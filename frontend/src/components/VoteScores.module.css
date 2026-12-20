@@ -1,0 +1,84 @@
+/* 점수표: 카드처럼 테두리를 두르고, 숫자는 오른쪽에 자리를 맞춰 쓴다. 칸 폭은 메뉴 46%, 나머지는 셋이 나눈다 */
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border: var(--line);
+  border-radius: var(--radius-hand-card);
+  border-collapse: separate;
+  border-spacing: 0;
+  /* 칠한 줄이 둥근 모서리 밖으로 삐져나오지 않게 자른다 */
+  overflow: clip;
+  background: var(--color-card);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.table th,
+.table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--color-line-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 머리글은 줄을 바꾸지 않는다(좁은 화면에서 "총점"이 "총/점"으로 갈리지 않게) */
+.table thead th {
+  padding-block: 8px;
+  border-bottom: var(--line);
+  color: var(--color-ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* 첫 칸(메뉴 이름)은 왼쪽에 붙이고, 양 끝 칸은 카드 테두리에서 조금 더 띄운다 */
+.table th:first-child {
+  width: 46%;
+  padding-left: 14px;
+  text-align: left;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 14px;
+}
+
+.table tbody th {
+  font-weight: 500;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+.total {
+  font-weight: 700;
+}
+
+/* 결정된 메뉴 줄: 옅은 주황으로 칠하고 이름을 굵게 쓴다 */
+.decided > * {
+  background: var(--color-highlight);
+}
+
+.table .decided th {
+  font-weight: 700;
+}
+
+.menu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* "결정" 꼬리표. 이름이 길어 줄이 바뀌어도 꼬리표는 줄지 않는다 */
+.pill {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 16px;
+}
