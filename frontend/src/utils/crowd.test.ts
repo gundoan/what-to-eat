@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CHARACTER_BOX,
   CHARACTER_KINDS,
+  RESULT_CLEAR_HALF_WIDTH,
   SCENE_BOX,
   arrivals,
   characterColors,
@@ -9,6 +10,7 @@ import {
   crowdSeed,
   crowdSlots,
   type SeedStorage,
+  type Slot,
 } from './crowd'
 
 const SEEDS = [1, 42, 123_456_789, 2_147_483_646]
@@ -19,12 +21,12 @@ describe('crowdSlots: 캐릭터가 설 자리', () => {
     expect(crowdSlots('band').length).toBeGreaterThanOrEqual(50)
   })
 
-  it.each(['large', 'band'] as const)('%s: 두 캐릭터가 같은 자리에 서지 않는다', (size) => {
+  it.each(['large', 'band', 'result'] as const)('%s: 두 캐릭터가 같은 자리에 서지 않는다', (size) => {
     const keys = crowdSlots(size).map((slot) => `${slot.x},${slot.y}`)
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it.each(['large', 'band'] as const)('%s: 모든 캐릭터가 풍경 안에 발을 딛고 선다', (size) => {
+  it.each(['large', 'band', 'result'] as const)('%s: 모든 캐릭터가 풍경 안에 발을 딛고 선다', (size) => {
     const { width, height } = SCENE_BOX[size]
     for (const slot of crowdSlots(size)) {
       const half = (CHARACTER_BOX.width / 2) * slot.scale
@@ -46,6 +48,36 @@ describe('crowdSlots: 캐릭터가 설 자리', () => {
     const scaleOfRow = (row: number) => slots.find((slot) => slot.row === row)!.scale
     expect(scaleOfRow(0)).toBeGreaterThan(scaleOfRow(1))
     expect(scaleOfRow(3)).toBeGreaterThan(scaleOfRow(4))
+  })
+})
+
+describe('crowdSlots: 결과 화면에서 캐릭터가 설 자리', () => {
+  const slots = crowdSlots('result')
+  const center = SCENE_BOX.result.width / 2
+
+  it('방 정원(50명)이 다 설 수 있다', () => {
+    expect(slots.length).toBeGreaterThanOrEqual(50)
+  })
+
+  it('가운데 그릇 자리에는 아무도 서지 않는다', () => {
+    for (const slot of slots) {
+      expect(Math.abs(slot.x - center)).toBeGreaterThanOrEqual(RESULT_CLEAR_HALF_WIDTH)
+    }
+  })
+
+  it('먼저 온 두 사람은 앞줄에서 그릇 양옆에 선다', () => {
+    const [first, second] = slots
+    expect(first.row).toBe(0)
+    expect(second.row).toBe(0)
+    expect(Math.sign(first.x - center)).not.toBe(Math.sign(second.x - center))
+    expect(Math.abs(first.x - center)).toBeLessThan(70)
+  })
+
+  it('뒷줄의 그릇 가까운 자리가 앞줄 끝자리보다 먼저 찬다(그릇 둘레에 모여 선다)', () => {
+    const order = (match: (slot: Slot) => boolean) => slots.findIndex(match)
+    const nearBowlInRow2 = order((slot) => slot.row === 2 && Math.abs(slot.x - center) < 55)
+    const frontRowEnd = order((slot) => slot.row === 0 && Math.abs(slot.x - center) > 140)
+    expect(nearBowlInRow2).toBeLessThan(frontRowEnd)
   })
 })
 
