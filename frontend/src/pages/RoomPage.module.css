@@ -31,15 +31,23 @@
   margin-top: var(--space-4);
 }
 
-/* 참여하지 않은 사람이 보는 결과 화면의 첫 줄 */
+/* 이 방은 끝났다는 안내 */
+.closed {
+  padding: 12px 14px;
+  border-radius: var(--radius-hand-card);
+  background: var(--color-muted-fill);
+}
+
 .lead {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
+  line-height: 22px;
 }
 
 .sub {
   margin: var(--space-1) 0 0;
   color: var(--color-ink-soft);
   font-size: 14px;
+  line-height: 20px;
 }

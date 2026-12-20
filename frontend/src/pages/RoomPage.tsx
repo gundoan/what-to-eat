@@ -14,6 +14,7 @@ import { ResultBanner } from '../components/ResultBanner'
 import { ResultSummary } from '../components/ResultSummary'
 import { Scene } from '../components/scene/Scene'
 import { ShareResultButton } from '../components/ShareResultButton'
+import { ButtonLink } from '../components/ui/ButtonLink'
 import { useCrowdSeed } from '../hooks/useCrowdSeed'
 import { useRoom, type RoomError } from '../hooks/useRoom'
 import type { RoomStatus } from '../types/room'
@@ -79,15 +80,13 @@ export function RoomPage() {
           <Scene size="result" count={0} seed={crowdSeed} banner={<ResultBanner name={result.name} />} />
         </div>
         <div className={styles.body}>
-          <div>
+          <div className={styles.closed}>
             <p className={styles.lead}>이 방은 메뉴가 정해졌어요</p>
             <p className={styles.sub}>메뉴가 정해진 뒤에는 새로 참여할 수 없어요. 결과만 볼 수 있어요.</p>
           </div>
           <ResultSummary result={result} voteScores={voteScores} revoteScores={revoteScores} />
           <ShareResultButton menuName={result.name} />
-          <p>
-            <Link to="/">새 방 만들기</Link>
-          </p>
+          <ButtonLink to="/">새 방 만들기</ButtonLink>
         </div>
       </main>
     )

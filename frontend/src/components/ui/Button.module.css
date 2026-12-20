@@ -10,6 +10,8 @@
   padding: 0 var(--space-4);
   color: var(--color-ink);
   font: inherit;
+  /* 버튼처럼 보이는 링크(ButtonLink)도 이 모양을 쓴다 */
+  text-decoration: none;
   cursor: pointer;
   transition:
     transform 80ms ease-out,
