@@ -35,12 +35,6 @@ const ERROR_MESSAGES: Record<RoomError, string> = {
   UNKNOWN: '방에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요.',
 }
 
-/**
- * 방장 카드(방장 안내 + "다음 단계로")를 단계 화면이 아래쪽에 직접 그리는 단계.
- * 나머지 단계(대기, 랜덤 선택, 종료)에서는 지금처럼 방장 안내를 위쪽에 둔다. 랜덤 선택과 종료는 디자인 4단계에서 옮긴다.
- */
-const HOST_CARD_STATUSES: ReadonlySet<RoomStatus> = new Set(['PROPOSING', 'MERGING', 'VOTING', 'REVOTING'])
-
 /** 풍경을 낮은 띠로 줄여서 보여주는 단계. 할 일이 많은 단계라 화면을 덜 차지하게 한다 */
 const BAND_STATUSES: ReadonlySet<RoomStatus> = new Set(['PROPOSING', 'MERGING', 'VOTING', 'REVOTING', 'RANDOM_PICK'])
 
@@ -129,8 +123,10 @@ export function RoomPage() {
         />
       )}
       <div className={styles.body}>
-        {!band && participants}
-        {me.host && !HOST_CARD_STATUSES.has(room.status) && <HostNote />}
+        {/* 참여 인원은 낮은 띠에서는 풍경 위에, 결과 화면에서는 아래쪽에 있다 */}
+        {room.status === 'WAITING' && participants}
+        {/* 방장 카드는 대기 화면에서만 위에 두고, 다른 단계에서는 단계 화면이 아래쪽에 둔다(결정 76번, 77번) */}
+        {me.host && room.status === 'WAITING' && <HostNote />}
         {!connected && (
           <p role="status" className={styles.notice}>
             연결이 끊겨서 다시 연결하는 중이에요...
@@ -154,10 +150,9 @@ export function RoomPage() {
         {room.status === 'RANDOM_PICK' && <RandomPickPhase room={room} me={me} actions={actions} />}
         {room.status === 'FINISHED' && <FinishedPhase room={room} me={me} />}
 
-        {/* 메뉴가 정해지면 새로 참여할 수 없으니, 참여 링크 대신 결과를 보낸다. 결과는 끝난 방에만 있다.
-            대기 중에는 대기 화면이 큰 버튼으로 보여주고, 단계가 시작된 뒤에는 링크를 보낼 일이 줄어서 작은 글자 버튼으로 둔다. */}
+        {/* 대기 중에는 대기 화면이 큰 버튼으로 보여주고, 단계가 시작된 뒤에는 링크를 보낼 일이 줄어서 작은 글자 버튼으로 둔다.
+            메뉴가 정해지면 새로 참여할 수 없으니 참여 링크 대신 결과를 보낸다(결과 화면의 "결과 공유"). */}
         {room.status !== 'WAITING' && room.status !== 'FINISHED' && <CopyLinkButton variant="text" />}
-        {room.result && <ShareResultButton menuName={room.result.name} />}
       </div>
     </main>
   )

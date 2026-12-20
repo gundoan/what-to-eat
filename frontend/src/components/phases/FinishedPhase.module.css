@@ -1,7 +1,7 @@
-/*
- * 결과 화면은 디자인 4단계에서 새로 꾸민다.
- * 그때까지는 "내가 낸 표" 카드가 바로 위 점수표에 붙지 않게 띄워 둔다.
- */
-.ballot {
-  margin-top: 20px;
+/* 결과 공유 아래의 참여 인원과 방장 카드: 위 내용과는 조금 더 띄우고, 둘 사이는 좁게 둔다 */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: var(--space-1);
 }
