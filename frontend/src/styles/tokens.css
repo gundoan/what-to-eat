@@ -30,6 +30,8 @@
   --color-muted-fill: #f4ecdc; /* 방장 전용 버튼, 안내 상자 바탕 */
   --color-line-soft: #d9cdb8; /* 표 안의 옅은 줄 */
   --color-highlight: #f9e3d6; /* 결정된 메뉴 줄 */
+  --color-broth: #f7d67e; /* 결과 화면: 그릇의 국물과 그릇 둘레의 빛 */
+  --color-ray: #d99a2b; /* 결과 화면: 그릇에서 뻗는 빛줄기 */
 
   /* 글꼴: 본문은 Pretendard, 제목과 결정된 메뉴 이름은 동글(결정 72번) */
   --font-body: 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic',

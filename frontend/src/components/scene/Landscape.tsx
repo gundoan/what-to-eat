@@ -95,3 +95,53 @@ export function BandLandscape({ ballotBox }: BandProps) {
     </svg>
   )
 }
+
+/**
+ * 결과 화면의 큰 풍경(390×230): 대기 화면의 언덕과 돗자리 위에 그릇을 올렸다. 캐릭터는 그릇 둘레에 선다.
+ * 화면이 열리면 뚜껑이 들썩이다 열리고, 빛이 퍼지고, 김이 오른다. 위쪽 가운데에 결정된 메뉴 리본이 올라가서
+ * 해, 구름, 나무, 오솔길은 뺐다. 움직임은 Landscape.module.css에 있고, "동작 줄이기"면 뚜껑이 열린 채로 그린다.
+ */
+export function ResultLandscape() {
+  return (
+    <svg className={styles.landscape} viewBox="0 0 390 230" aria-hidden="true">
+      <path className={styles.hill} d={LARGE_HILL} />
+      <path className={styles.meadow} d={LARGE_MEADOW} />
+      <Mat />
+      <ellipse className={styles.bowlShadow} cx="195" cy="209" rx="36" ry="4.5" />
+      {/* 그릇 둘레의 빛과 빛줄기: 뚜껑이 열릴 즈음 나타난다 */}
+      <g className={styles.glow}>
+        <ellipse className={styles.halo} cx="195" cy="178" rx="48" ry="30" />
+        <g className={styles.rays}>
+          <path d="M192 141 L190 129" />
+          <path d="M172 148 L164 139" />
+          <path d="M156 163 L145 158" />
+          <path d="M234 175 L246 174" />
+        </g>
+      </g>
+      <path className={styles.bowl} d="M164 184 H226 C226 200 213 209 195 209 C177 209 164 200 164 184 Z" />
+      <path className={styles.bowlPattern} d="M171 193 C184 197 206 197 219 193" />
+      <ellipse className={styles.broth} cx="195" cy="184" rx="31" ry="6" />
+      {/* 김 세 줄: 하나씩 엇갈려 오른다 */}
+      <g className={styles.steamLines}>
+        <path className={styles.steam} d="M184 176 C181 170 187 166 184 160" />
+        <path className={`${styles.steam} ${styles.steamSecond}`} d="M195 174 C192 168 198 164 195 158" />
+        <path className={`${styles.steam} ${styles.steamThird}`} d="M206 176 C203 170 209 166 206 160" />
+      </g>
+      {/* 뚜껑: 오른쪽 아래 모서리를 축으로 들썩이다 열린다 */}
+      <g className={styles.lid}>
+        <path className={styles.lidDome} d="M166 183 C166 167 179 158 195 158 C211 158 224 167 224 183 Z" />
+        <path className={styles.lidShine} d="M173 175 C174.5 168 180 163.5 187 161.5" />
+        <path className={styles.lidRim} d="M163 183.5 H227" />
+        <circle className={styles.lidKnob} cx="195" cy="155" r="4.5" />
+      </g>
+      <g className={styles.sparkles}>
+        <path d="M44 42 L47 49 L54 52 L47 55 L44 62 L41 55 L34 52 L41 49 Z" />
+        <path d="M346 70 L348 75 L353 77 L348 79 L346 84 L344 79 L339 77 L344 75 Z" />
+      </g>
+      <g className={styles.grass}>
+        <path d="M22 172 l3 -7 l3 7 l3 -5" />
+        <path d="M338 212 l3 -7 l3 7 l3 -5" />
+      </g>
+    </svg>
+  )
+}
