@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Me } from '../types/room'
-import { mergeGuide, myMergeState } from './merge'
+import { finishHint, mergeGuide, myMergeState } from './merge'
 
 /** 메뉴 정리 단계에서 메뉴(김치찌개)가 남아 있고, 라면으로 옮길 수 있는 참여자. 경우마다 필요한 값만 바꾼다 */
 function me(overrides: Partial<Me> = {}): Me {
@@ -72,5 +72,19 @@ describe('mergeGuide: 나에게 보여줄 안내', () => {
     const guide = mergeGuide(me())
     expect(guide).toContain('"이 메뉴로 하기"')
     expect(guide).toContain('되돌릴 수 없어요')
+  })
+})
+
+describe('finishHint: "정리 끝냄" 위의 안내', () => {
+  it('아직 옮길 수 있으면 더 옮길 생각이 없을 때 누르라고 한다', () => {
+    expect(finishHint(me())).toBe('더 옮길 생각이 없으면 눌러 주세요.')
+  })
+
+  it('다른 메뉴가 내 메뉴로 들어와서 옮길 수 없으면, 다 봤으면 누르라고 한다', () => {
+    expect(finishHint(me({ menuJoined: true, mergeTargetIds: [] }))).toBe('다 봤으면 눌러 주세요.')
+  })
+
+  it('넣을 수 있는 메뉴가 없어도 옮길 일이 없으니 다 봤으면 누르라고 한다', () => {
+    expect(finishHint(me({ mergeTargetIds: [] }))).toBe('다 봤으면 눌러 주세요.')
   })
 })
