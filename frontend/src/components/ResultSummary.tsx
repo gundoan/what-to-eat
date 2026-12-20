@@ -17,15 +17,14 @@ const REASON_TEXT: Record<ResultReason, string> = {
 }
 
 /**
- * 결정된 메뉴, 어떻게 결정됐는지, 메뉴별 점수. 참여자와 참여하지 않은 사람에게 똑같이 보인다.
- * 누가 어떻게 찍었는지는 없다.
+ * 어떻게 결정됐는지와 메뉴별 점수. 참여자와 참여하지 않은 사람에게 똑같이 보인다. 누가 어떻게 찍었는지는 없다.
+ * 결정된 메뉴 이름은 이 위, 풍경의 리본(ResultBanner)에 크게 있다.
  */
 export function ResultSummary({ result, voteScores, revoteScores }: Props) {
   const revoted = isRevoted(result.reason)
 
   return (
     <>
-      <h2>결정: {result.name}</h2>
       <p>{REASON_TEXT[result.reason]}</p>
 
       {voteScores.length > 0 && (

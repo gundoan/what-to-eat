@@ -26,6 +26,11 @@
   font-weight: 600;
 }
 
+/* 참여하지 않은 사람이 보는 결과 화면: 진행 단계가 없어서 머리글 바로 아래에 풍경을 둔다 */
+.outsiderScene {
+  margin-top: var(--space-4);
+}
+
 /* 참여하지 않은 사람이 보는 결과 화면의 첫 줄 */
 .lead {
   margin: 0;

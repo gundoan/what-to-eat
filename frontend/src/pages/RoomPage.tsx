@@ -10,6 +10,7 @@ import { ProposingPhase } from '../components/phases/ProposingPhase'
 import { RandomPickPhase } from '../components/phases/RandomPickPhase'
 import { VotingPhase } from '../components/phases/VotingPhase'
 import { WaitingPhase } from '../components/phases/WaitingPhase'
+import { ResultBanner } from '../components/ResultBanner'
 import { ResultSummary } from '../components/ResultSummary'
 import { Scene } from '../components/scene/Scene'
 import { ShareResultButton } from '../components/ShareResultButton'
@@ -75,11 +76,14 @@ export function RoomPage() {
 
   if (screen.phase === 'result') {
     // 참여하지 않은 사람이 메뉴가 정해진 방을 열었다. 참여 인원이나 내 표 없이 결과만 보여준다.
-    // 참여하지 않았으니 진행 단계도 보여주지 않는다.
+    // 참여하지 않았으니 진행 단계도 보여주지 않는다. 캐릭터 수는 참여 인원이라, 풍경에도 캐릭터를 세우지 않는다.
     const { result, voteScores, revoteScores } = screen.result
     return (
       <main>
         <AppHeader status={STATUS_LABELS.FINISHED} />
+        <div className={styles.outsiderScene}>
+          <Scene size="result" count={0} seed={crowdSeed} banner={<ResultBanner name={result.name} />} />
+        </div>
         <div className={styles.body}>
           <div>
             <p className={styles.lead}>이 방은 메뉴가 정해졌어요</p>
@@ -104,7 +108,7 @@ export function RoomPage() {
     <main>
       <AppHeader status={STATUS_LABELS[room.status]} />
       <PhaseTrail status={room.status} />
-      {/* 대기 중에는 큰 풍경에 캐릭터가 모이고, 단계가 시작되면 낮은 띠로 줄인다. 결과 화면의 풍경은 디자인 4단계에서 만든다 */}
+      {/* 대기 중에는 큰 풍경에 캐릭터가 모이고, 단계가 시작되면 낮은 띠로 줄인다. 끝나면 다시 큰 풍경에서 그릇이 열린다 */}
       {room.status === 'WAITING' && <Scene size="large" count={room.participantCount} seed={crowdSeed} />}
       {band && (
         <Scene
@@ -115,6 +119,14 @@ export function RoomPage() {
         >
           {participants}
         </Scene>
+      )}
+      {room.status === 'FINISHED' && room.result && (
+        <Scene
+          size="result"
+          count={room.participantCount}
+          seed={crowdSeed}
+          banner={<ResultBanner name={room.result.name} />}
+        />
       )}
       <div className={styles.body}>
         {!band && participants}
