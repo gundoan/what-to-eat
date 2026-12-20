@@ -12,14 +12,18 @@ export type CharacterKind = (typeof CHARACTER_KINDS)[number]
 /** 캐릭터 한 명의 색. 바탕색, 주름과 그림자색, 조약돌 몸 색 */
 export type CharacterColors = { body: string; shade: string; stone: string }
 
-/** 풍경 크기: 대기 화면의 큰 풍경, 다른 단계의 낮은 띠 */
-export type SceneSize = 'large' | 'band'
+/** 풍경 크기: 대기 화면의 큰 풍경, 다른 단계의 낮은 띠, 결과 화면의 큰 풍경(가운데에 그릇) */
+export type SceneSize = 'large' | 'band' | 'result'
 
 /** 풍경 그림의 크기(SVG 좌표). 화면에서는 폭에 맞춰 같은 비율로 늘고 준다 */
 export const SCENE_BOX: Record<SceneSize, { width: number; height: number }> = {
   large: { width: 390, height: 230 },
   band: { width: 390, height: 110 },
+  result: { width: 390, height: 230 },
 }
+
+/** 결과 화면에서 캐릭터가 서지 않는 가운데 폭의 절반. 이 안에는 그릇이 있다(그릇 폭 62) */
+export const RESULT_CLEAR_HALF_WIDTH = 40
 
 /** 캐릭터 그림 한 칸의 크기(SVG 좌표) */
 export const CHARACTER_BOX = { width: 48, height: 56 }
@@ -30,7 +34,16 @@ export type Slot = { x: number; y: number; scale: number; row: number }
 /** 줄마다 [발밑 높이, 크기, 옆 사람과의 간격, 자리 수]. 앞줄(아래)부터 적는다 */
 type Row = readonly [y: number, scale: number, gap: number, count: number]
 
-const LAYOUTS: Record<SceneSize, { centerX: number; rows: readonly Row[] }> = {
+type Layout = {
+  centerX: number
+  rows: readonly Row[]
+  /** 뒷줄이 얼마나 늦게 차는지. 클수록 앞줄 끝까지 먼저 채운 뒤에 뒷줄로 간다 */
+  rowWeight: number
+  /** 캐릭터를 세우지 않는 가운데 폭의 절반. 없으면 가운데부터 채운다 */
+  clearHalfWidth?: number
+}
+
+const LAYOUTS: Record<SceneSize, Layout> = {
   // 8 + 9 + 10 + 11 + 12 = 50자리. 방 정원(50명)과 같다
   large: {
     centerX: 195,
@@ -41,6 +54,7 @@ const LAYOUTS: Record<SceneSize, { centerX: number; rows: readonly Row[] }> = {
       [166, 0.64, 27, 11],
       [152, 0.56, 24, 12],
     ],
+    rowWeight: 1.35,
   },
   // 10 + 12 + 14 + 16 = 52자리. 오른쪽에 투표함이 있어서 가운데를 조금 왼쪽에 둔다
   band: {
@@ -51,6 +65,23 @@ const LAYOUTS: Record<SceneSize, { centerX: number; rows: readonly Row[] }> = {
       [82, 0.54, 23, 14],
       [74, 0.46, 20, 16],
     ],
+    rowWeight: 1.35,
+  },
+  // 가운데 그릇 자리를 비우고 6 + 6 + 8 + 8 + 8 + 10 + 12 = 58자리.
+  // 그릇을 둘러싸고 모여 서도록, 앞줄 끝보다 뒷줄의 그릇 가까운 자리를 먼저 채운다(rowWeight가 작다)
+  result: {
+    centerX: 195,
+    rows: [
+      [226, 1, 42, 8],
+      [202, 0.86, 36, 9],
+      [182, 0.74, 31, 10],
+      [166, 0.64, 27, 11],
+      [152, 0.56, 24, 12],
+      [140, 0.5, 21, 14],
+      [130, 0.45, 19, 16],
+    ],
+    rowWeight: 0.4,
+    clearHalfWidth: RESULT_CLEAR_HALF_WIDTH,
   },
 }
 
@@ -59,11 +90,12 @@ const LAYOUTS: Record<SceneSize, { centerX: number; rows: readonly Row[] }> = {
  * 자리는 줄을 맞춰 늘어놓되, 줄마다 조금씩 어긋나게 해서 손으로 그린 것처럼 보이게 한다.
  */
 function buildSlots(size: SceneSize): Slot[] {
-  const { centerX, rows } = LAYOUTS[size]
+  const { centerX, rows, rowWeight, clearHalfWidth = 0 } = LAYOUTS[size]
   const slots: (Slot & { priority: number })[] = []
   rows.forEach(([y, scale, gap, count], row) => {
     for (let k = 0; k < count; k++) {
       const offset = (k - (count - 1) / 2) * gap
+      if (Math.abs(offset) < clearHalfWidth) continue
       slots.push({
         // 늘 같은 모양으로 어긋나게 한다(-4~4, -2~2). 무작위로 하면 새로고침할 때마다 자리가 바뀐다
         x: centerX + offset + (((k * 37 + row * 11) % 9) - 4),
@@ -71,7 +103,7 @@ function buildSlots(size: SceneSize): Slot[] {
         scale,
         row,
         // 가운데에서 멀수록, 뒷줄일수록 나중에 찬다
-        priority: Math.abs(offset) / gap + row * 1.35,
+        priority: Math.abs(offset) / gap + row * rowWeight,
       })
     }
   })
@@ -79,7 +111,11 @@ function buildSlots(size: SceneSize): Slot[] {
   return slots.map(({ x, y, scale, row }) => ({ x, y, scale, row }))
 }
 
-const SLOTS: Record<SceneSize, readonly Slot[]> = { large: buildSlots('large'), band: buildSlots('band') }
+const SLOTS: Record<SceneSize, readonly Slot[]> = {
+  large: buildSlots('large'),
+  band: buildSlots('band'),
+  result: buildSlots('result'),
+}
 
 /** 캐릭터가 설 자리 목록. 앞에 있는 자리일수록 먼저 온 사람이 선다 */
 export function crowdSlots(size: SceneSize): readonly Slot[] {
