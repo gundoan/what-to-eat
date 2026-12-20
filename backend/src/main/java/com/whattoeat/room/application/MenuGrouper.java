@@ -4,7 +4,8 @@ import java.util.List;
 
 /**
  * 같은 메뉴로 보이는 이름끼리 묶는 부품. 합치기 단계가 열릴 때 이 결과로 자동 그룹을 만든다.
- * 지금은 이름이 같은 메뉴만 묶고({@link SameNameMenuGrouper}), 기능 6에서 AI로 바꾼다. 부품만 바꾸면 되도록 따로 둔다.
+ * 구현은 이름이 같은 메뉴만 묶는 {@link SameNameMenuGrouper} 하나다. 원래 기능 6에서 AI로 바꿔 끼우려고 따로 뒀지만,
+ * AI는 묶지 않고 표시만 하기로 했고(결정 61번) 기능 6도 보류했다(결정 78번).
  */
 public interface MenuGrouper {
 

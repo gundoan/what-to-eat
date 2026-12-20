@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 띄어쓰기와 대소문자만 다르고 이름이 같은 메뉴끼리 묶는다. 예: "제육 볶음"과 "제육볶음", "Pizza"와 "pizza".
- * "할매집 제육"과 "제육"처럼 글자가 다른 비슷한 메뉴는 묶지 못한다. 그건 기능 6의 AI가 할 일이다.
+ * "할매집 제육"과 "제육"처럼 글자가 다른 비슷한 메뉴는 묶지 않는다. 이런 메뉴는 사람이 보고 "이 메뉴로 하기"로 정리한다.
  */
 @Component
 class SameNameMenuGrouper implements MenuGrouper {
