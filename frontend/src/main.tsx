@@ -4,10 +4,9 @@ import { BrowserRouter } from 'react-router'
 // 글꼴: 화면에 나온 글자가 든 조각만 내려받는다(결정 72번). 본문 Pretendard, 제목 동글(굵기 700만).
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import '@fontsource/dongle/700.css'
-// 디자인 토큰(CSS 변수) → 기본 모양 → 아직 CSS Modules로 옮기지 않은 화면의 공통 모양 순서로 읽는다.
+// 디자인 토큰(CSS 변수) → 모든 화면의 기본 모양 순서로 읽는다. 화면마다의 모양은 컴포넌트마다 CSS Modules에 있다.
 import './styles/tokens.css'
 import './styles/base.css'
-import './index.css'
 import App from './App.tsx'
 import { panelBase } from './devPanel'
 

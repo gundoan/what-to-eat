@@ -38,7 +38,7 @@
   background: var(--color-primary);
 }
 
-/* +1과 -1 버튼. 전역 button 모양(index.css)은 우선순위가 0이라, 여기서 정한 값이 이긴다 */
+/* +1과 -1 버튼 */
 .point {
   box-sizing: border-box;
   width: 52px;
