@@ -54,17 +54,33 @@ describe('decidedRow: 점수표에서 "결정"을 붙일 곳', () => {
 })
 
 describe('bannerSize: 리본에 쓸 메뉴 이름 크기', () => {
-  it('6자까지는 크게, 10자까지는 조금 작게', () => {
+  it('한글 6자까지는 크게, 8자까지는 조금 작게 쓴다', () => {
     expect(bannerSize('김치찌개')).toBe('large')
     expect(bannerSize('가나다라마바')).toBe('large')
-    expect(bannerSize('가나다라마바사')).toBe('medium')
-    expect(bannerSize('포테이토 피자 세트')).toBe('medium')
+    expect(bannerSize('로제떡볶이세트')).toBe('medium')
+    expect(bannerSize('치즈불닭볶음면세')).toBe('medium')
   })
 
-  it('18자까지는 작게, 그보다 길면(가장 긴 30자까지) 가장 작게', () => {
+  it('띄어쓰기 없는 9자는 한 줄에 들지 않아서 작게 쓴다', () => {
+    expect(bannerSize('로제떡볶이세트메뉴')).toBe('small')
+  })
+
+  it('16자까지는 작게, 그보다 길면(가장 긴 30자까지) 가장 작게 쓴다', () => {
     expect(bannerSize('할매집 얼큰 순두부찌개 정식')).toBe('small')
-    expect(bannerSize('가'.repeat(18))).toBe('small')
-    expect(bannerSize('가'.repeat(19))).toBe('tiny')
+    expect(bannerSize('가'.repeat(16))).toBe('small')
+    expect(bannerSize('가'.repeat(17))).toBe('tiny')
+    expect(bannerSize('가'.repeat(30))).toBe('tiny')
+  })
+
+  it('영어 소문자, 숫자, 띄어쓰기는 한글보다 좁게 센다', () => {
+    expect(bannerSize('Margherita')).toBe('medium')
+    expect(bannerSize('포테이토 피자')).toBe('medium')
     expect(bannerSize('PotatoCheeseCrustPizzaSupreme1')).toBe('tiny')
+  })
+
+  it('그림 문자(이모지)는 한글보다 넓게 센다', () => {
+    expect(bannerSize('🍕🍕')).toBe('large')
+    expect(bannerSize('🍕🍕🍕')).toBe('medium')
+    expect(bannerSize('🍕🍕🍕🍕')).toBe('small')
   })
 })
