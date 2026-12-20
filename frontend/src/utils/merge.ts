@@ -36,3 +36,13 @@ export function mergeGuide(me: Me): string {
       return '다른 메뉴가 더 마음에 들면 "이 메뉴로 하기"를 눌러요. 내 메뉴는 빠지고 그 메뉴가 남아요. 되돌릴 수 없어요.'
   }
 }
+
+/**
+ * "정리 끝냄" 버튼 위의 짧은 안내. 정하는 중(deciding)인 사람에게만 보인다.
+ * 아직 내 메뉴를 다른 메뉴로 옮길 수 있으면 "더 옮길 생각이 없으면", 옮길 수 없으면(다른 메뉴가 내 메뉴로 들어와 있으면)
+ * 옮길 일이 없으니 "다 봤으면"이라고 한다.
+ */
+export function finishHint(me: Me): string {
+  const canMove = !me.menuJoined && me.mergeTargetIds.length > 0
+  return canMove ? '더 옮길 생각이 없으면 눌러 주세요.' : '다 봤으면 눌러 주세요.'
+}

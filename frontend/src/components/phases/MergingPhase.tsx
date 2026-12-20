@@ -1,6 +1,6 @@
 import type { RoomActions, RoomSnapshot } from '../../hooks/useRoom'
 import type { Me } from '../../types/room'
-import { mergeGuide, myMergeState } from '../../utils/merge'
+import { finishHint, mergeGuide, myMergeState } from '../../utils/merge'
 import { HostNote } from '../layout/HostNote'
 import { PhaseStatus } from '../layout/PhaseStatus'
 import { MergeGroupList } from '../MergeGroupList'
@@ -41,7 +41,7 @@ export function MergingPhase({ room, me, actions }: Props) {
 
       {deciding && (
         <div className={layout.group}>
-          <p className={layout.hint}>더 옮길 생각이 없으면 눌러 주세요.</p>
+          <p className={layout.hint}>{finishHint(me)}</p>
           <Button variant="primary" onClick={actions.finishMerge}>
             정리 끝냄
           </Button>
