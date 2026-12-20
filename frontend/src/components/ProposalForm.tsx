@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Me } from '../types/room'
 import layout from './phases/PhaseLayout.module.css'
 import { Button } from './ui/Button'
+import { TextInput } from './ui/TextInput'
 import styles from './ProposalForm.module.css'
 
 type Props = {
@@ -35,8 +36,7 @@ export function ProposalForm({ me, onPropose, onAllGood }: Props) {
           setMenuName('')
         }}
       >
-        <input
-          className={styles.input}
+        <TextInput
           aria-label="메뉴 이름"
           value={menuName}
           onChange={(event) => setMenuName(event.target.value)}
