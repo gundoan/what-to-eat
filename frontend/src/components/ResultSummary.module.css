@@ -1,0 +1,18 @@
+/*
+ * 어떻게 결정됐는지: 그림과 함께 가운데에 쓴다.
+ * 길어서 두 줄이 되면 그림은 첫 줄 앞에 붙고, 두 줄의 길이를 비슷하게 나눈다(text-wrap: balance).
+ */
+.reason {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* 그림을 글자 높이의 가운데에 맞춘다 */
+.reason > svg {
+  margin-right: var(--space-2);
+  vertical-align: -3px;
+}
