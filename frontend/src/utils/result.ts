@@ -40,13 +40,27 @@ export function decidedRow(result: RoomResult, voteScores: MenuScore[], revoteSc
 export type BannerSize = 'large' | 'medium' | 'small' | 'tiny'
 
 /**
- * 리본에 쓸 메뉴 이름의 크기. 이름이 길수록 작게 써서, 가장 긴 30자도 리본 안에 들어가고 아래 그릇을 가리지 않게 한다.
- * 글자 수는 화면에 보이는 글자 하나를 하나로 센다.
+ * 글자 하나가 리본에서 차지하는 폭. 한글 한 글자를 1로 잡았다.
+ * 제목 글꼴(동글)을 브라우저에서 재 보니 한글은 글자 크기의 0.57~0.67배, 영어 소문자와 숫자는 0.31~0.34배,
+ * 띄어쓰기는 0.2배, 그림 문자(이모지)는 다른 글꼴로 그려져서 1.37배였다.
+ */
+function charWidth(char: string): number {
+  if (char === ' ') return 0.35
+  if (/[A-Z]/.test(char)) return 1 // 영어 대문자는 0.53배라 한글과 같이 센다
+  if (/[!-~]/.test(char)) return 0.6 // 영어 소문자, 숫자, 문장 부호
+  if (/\p{Extended_Pictographic}/u.test(char)) return 2.4
+  return 1 // 한글과 그 밖의 글자
+}
+
+/**
+ * 리본에 쓸 메뉴 이름의 크기. 이름이 길수록 작게 써서, 가장 긴 30자도 리본 안에 들고 아래 그릇과 열린 뚜껑을 가리지 않게 한다.
+ * 길이는 글자 수가 아니라 폭(charWidth의 합)으로 잰다. 한글 기준으로
+ * 6자까지는 크게, 8자까지는 조금 작게 한 줄로 쓴다. 16자까지는 작게 두 줄까지, 그보다 길면 가장 작게 세 줄까지 쓴다.
  */
 export function bannerSize(name: string): BannerSize {
-  const length = Array.from(name).length
-  if (length <= 6) return 'large'
-  if (length <= 10) return 'medium'
-  if (length <= 18) return 'small'
+  const width = Array.from(name).reduce((sum, char) => sum + charWidth(char), 0)
+  if (width <= 6) return 'large'
+  if (width <= 8) return 'medium'
+  if (width <= 16) return 'small'
   return 'tiny'
 }
