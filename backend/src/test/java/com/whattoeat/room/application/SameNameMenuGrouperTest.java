@@ -36,7 +36,7 @@ class SameNameMenuGrouperTest {
 	}
 
 	@Test
-	@DisplayName("가게 이름이 붙은 비슷한 메뉴는 묶지 못한다 (기능 6의 AI가 할 일)")
+	@DisplayName("가게 이름이 붙은 비슷한 메뉴는 묶지 않는다 (사람이 직접 정리한다)")
 	void doesNotGroupSimilarButDifferentNames() {
 		assertThat(grouper.group(List.of("할매집 제육", "제육볶음", "제육"))).isEmpty();
 	}
