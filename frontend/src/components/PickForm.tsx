@@ -1,13 +1,6 @@
 import { useState } from 'react'
 import type { MenuItem } from '../types/room'
-
-/**
- * 뽑힌 사람에게 걸린 시간 규칙.
- * - limited: 시간 안에 정하지 않으면 다른 사람이 뽑힌다.
- * - stopped: 모두 한 번씩 뽑혀서 자동 다시 뽑기가 멈췄다(시간 제한 없음).
- * - noLimit: 방장이 랜덤 선택을 "제한 없음"으로 정했다.
- */
-export type PickTimeRule = 'limited' | 'stopped' | 'noLimit'
+import type { PickTimeRule } from '../utils/pick'
 
 /**
  * 뽑힌 사람에게 보이는 안내. 제한 없음이면 남은 시간 자리에 "시간 제한 없음"이 이미 보이므로, 이 줄은 재미있게 쓴다.
