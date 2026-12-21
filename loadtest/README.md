@@ -113,6 +113,18 @@ pkill -f server-stats.sh
 - `containers.csv`: 컨테이너(app, mysql, caddy)마다 CPU, 메모리, 네트워크 (`docker stats`). CPU는 코어 하나를 100%로 센다.
 - `host.csv`: 서버 전체 CPU(user, system, idle, iowait, steal)와 남은 메모리 (`vmstat`).
 
+## 그래프 그리기 (draw_charts.py)
+
+[docs/load-test.md](../docs/load-test.md)의 그래프 3개는 결과 CSV에서 그린다. 부하 테스트 프로그램과 따로, 문서용 그래프만 그리는 Python 스크립트다(matplotlib 필요).
+
+```bash
+pip install matplotlib
+python draw_charts.py ../docs/load-test/ramp-20261221-014938.csv \
+  ../docs/load-test/server-stats-20261221T0133Z/host.csv ../docs/load-test 01:59:36=164 02:03:01=28
+```
+
+마지막 인자들은 502가 몰린 시각(UTC)과 건수다. Caddy 로그에서 센다.
+
 ## 운영 서버에 부하를 줄 때 지킬 것
 
 - **부하는 다른 컴퓨터에서 보낸다.** 서버 안에서 보내면 부하 보내는 일이 서버 CPU를 나눠 써서 결과가 틀어지고, 내 PC에서 보내면 한국과 시드니 사이의 왕복 시간이 섞인다. 그래서 같은 지역(시드니)에 임시 EC2를 띄워서 보내고, 끝나면 지운다.
