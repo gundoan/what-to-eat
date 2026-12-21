@@ -15,6 +15,9 @@
 build/
 out/
 
+# 부하 테스트 결과: 문서에 쓸 것만 골라 docs/load-test/로 옮긴다.
+loadtest/results/
+
 # 프론트엔드 (Node, Vite)
 node_modules/
 dist/
