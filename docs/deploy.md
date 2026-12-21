@@ -318,6 +318,9 @@ docker compose -f compose.prod.yaml up -d --build
 docker compose -f compose.prod.yaml ps              # 상태
 docker compose -f compose.prod.yaml logs -f app     # 앱 로그(Ctrl+C로 나가기)
 docker compose -f compose.prod.yaml logs app | grep "오래된 방"   # 매일 새벽 4시(한국 시간)의 방 정리 기록(지운 방 수)
+docker compose -f compose.prod.yaml logs app | grep "\[gc\]" | tail   # 최근 GC 기록(멈춘 시간이 줄 끝에 ms로 나온다)
+docker inspect -f '{{.Name}} 다시 켜진 횟수={{.RestartCount}}' $(docker compose -f compose.prod.yaml ps -q)
+sudo dmesg | grep -i "out of memory"                # 메모리 한도를 넘어 커널이 끈 기록
 docker compose -f compose.prod.yaml restart app     # 앱만 다시 켜기
 docker stats --no-stream                            # 컨테이너별 메모리와 CPU
 free -h                                             # 서버 전체 메모리와 스왑
@@ -330,7 +333,7 @@ docker system prune                                 # 안 쓰는 이미지와 �
 | 증상 | 확인할 것 |
 |---|---|
 | HTTPS가 안 된다(인증서를 못 받음) | 도메인이 탄력적 IP를 가리키는지(`nslookup 도메인`), 보안 그룹에 80과 443이 열려 있는지, `logs caddy`의 오류 |
-| 앱이 계속 다시 켜진다 | `logs app`. 메모리가 모자라면 `docker stats`와 `free -h`로 확인 |
+| 앱이 계속 다시 켜진다 | `logs app`. 앱과 Caddy는 스왑을 쓰지 못하게 해 두어서, 메모리 한도를 넘으면 커널이 끄고 다시 켜진다([80번](decisions.md#80-메모리-한도-다시-나누기-79번에서-찾은-502-고치기)). `sudo dmesg \| grep -i "out of memory"`, `docker stats`, `free -h`로 확인 |
 | 링크를 열면 빈 화면 | 브라우저 개발자 도구의 네트워크 탭에서 404가 난 파일 확인. 새로 배포한 직후라면 새로고침 |
 | 접속이 안 된다 | 서버가 켜져 있는지(AWS 콘솔), `docker compose ps`가 모두 running인지 |
 | SSH 접속이 안 된다 | 5번의 "안 될 때" 표 |
