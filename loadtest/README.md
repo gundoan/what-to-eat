@@ -112,6 +112,7 @@ pkill -f server-stats.sh
 
 - `containers.csv`: 컨테이너(app, mysql, caddy)마다 CPU, 메모리, 네트워크 (`docker stats`). CPU는 코어 하나를 100%로 센다.
 - `host.csv`: 서버 전체 CPU(user, system, idle, iowait, steal)와 남은 메모리 (`vmstat`).
+- 내 PC에서 `ssh 서버 'pkill -f server-stats.sh'`처럼 명령 한 줄로 보낼 때는 `pkill -f '[s]erver-stats.sh'`로 쓴다. 그 명령을 실행하는 서버 쪽 셸도 `server-stats.sh`라는 글자를 품고 있어서, 그대로 쓰면 그 셸까지 같이 꺼진다.
 
 ## 그래프 그리기 (draw_charts.py)
 
@@ -131,5 +132,6 @@ python draw_charts.py ../docs/load-test/ramp-20261221-014938.csv \
 - 부하 보내는 컴퓨터는 열 수 있는 파일 수를 늘린다(`ulimit -n 65536`). 연결 하나가 파일 하나를 쓴다.
 - t4g는 버스트 인스턴스다. CPU 크레딧이 남아 있는 동안만 기준보다 높은 성능을 낸다. 테스트 전후에 크레딧(CPUCreditBalance)을 보고, 결과가 크레딧이 있을 때의 값이라는 것을 같이 적는다.
 - 사용자가 적은 시간에 하고, 시작과 끝 시각(UTC)을 적어 둔다.
+- 테스트 동안 서버 메모리를 지켜보다가, 위험하면 부하를 바로 멈춘다. 2026-12-21에는 앱의 스왑이 600MB를 넘거나, 컨테이너가 메모리 부족으로 죽거나, 서버의 남은 메모리와 스왑을 더한 것이 600MB 아래로 내려가면 부하 보내는 프로그램을 끄게 했다.
 - 끝나면 테스트 동안 만든 방을 DB에서 지운다. 나중에 사용 통계에 섞이지 않게 하기 위해서다. 방법은 [docs/load-test.md](../docs/load-test.md)에 있다.
 - 서버 주소와 IP는 깃에 올리는 문서와 결과 파일에 적지 않는다.
