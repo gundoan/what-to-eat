@@ -60,6 +60,31 @@ jobs:
       DB_ROOT_PASSWORD: ci-only-root-password
     steps:
       - uses: actions/checkout@v7
+      # 세 컨테이너의 메모리 한도를 더한 값이 서버(t4g.small)에서 컨테이너에 줄 수 있는 양을 넘지 않는지,
+      # 앱과 Caddy가 스왑을 쓰지 못하게 되어 있는지 본다(결정 80번). 서버 크기를 바꾸면 BUDGET_MIB도 바꾼다.
+      - name: 메모리 한도가 서버에 맞는지 확인
+        run: |
+          docker compose -f compose.prod.yaml config --format json > /tmp/compose.json
+          python3 - <<'EOF'
+          import json
+
+          # 서버 메모리 1,835MB에서 운영체제와 Docker 몫(약 400MB)과 파일 캐시 여유(약 100MB)를 뺀 값
+          BUDGET_MIB = 1330
+
+          services = json.load(open("/tmp/compose.json"))["services"]
+          total = 0
+          for name, service in services.items():
+              if "mem_limit" not in service:
+                  raise SystemExit(f"{name}에 메모리 한도(mem_limit)가 없다")
+              total += int(service["mem_limit"]) // 2**20
+          print(f"메모리 한도의 합 {total}MiB / 서버에서 줄 수 있는 양 {BUDGET_MIB}MiB")
+          if total > BUDGET_MIB:
+              raise SystemExit("한도의 합이 서버에서 줄 수 있는 양을 넘는다")
+          for name, label in (("app", "앱은"), ("caddy", "Caddy는")):
+              service = services[name]
+              if service.get("memswap_limit") != service["mem_limit"]:
+                  raise SystemExit(f"{label} 스왑을 쓰면 안 된다(memswap_limit을 mem_limit과 같게 둔다)")
+          EOF
       - name: 배포용 구성으로 띄우기
         run: docker compose -f compose.prod.yaml up -d --build --wait
       # 주소가 localhost라서 Caddy가 스스로 만든 인증서를 쓴다. 그래서 curl에 -k(인증서 확인 건너뛰기)를 준다.
