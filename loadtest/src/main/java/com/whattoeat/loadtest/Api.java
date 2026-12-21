@@ -1,11 +1,13 @@
 package com.whattoeat.loadtest;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
@@ -13,6 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
@@ -29,6 +32,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>참여자 쿠키는 직접 붙인다. 가상 참여자 수천 명이 HTTP 클라이언트 몇 개를 나눠 쓰므로, 클라이언트가 쿠키를 모아 두면 서로 섞인다.</li>
  * <li>HTTP/1.1로 보낸다. HTTP/2는 연결 하나에 여러 요청을 섞어 보내서, 가상 참여자 수천 명이 연결 몇 개를 나눠 쓰게 된다.
  * 실제로는 사람마다 자기 휴대폰에서 따로 연결하므로, 참여자마다 연결을 따로 쓰는 HTTP/1.1이 실제에 더 가깝다.</li>
+ * <li>API 응답은 브라우저처럼 압축(gzip)해서 받는다. Caddy는 API 응답을 압축하고 SSE는 압축하지 않으므로(deploy/Caddyfile),
+ * 압축하는 데 드는 서버 CPU까지 실제와 같게 잰다.</li>
  * </ul>
  */
 final class Api implements AutoCloseable {
@@ -103,7 +108,8 @@ final class Api implements AutoCloseable {
 	Response send(Kind kind, String method, String path, String cookie, Object body) {
 		HttpRequest.Builder request = HttpRequest.newBuilder(target.resolve(path))
 			.timeout(REQUEST_TIMEOUT)
-			.header("Accept", "application/json");
+			.header("Accept", "application/json")
+			.header("Accept-Encoding", "gzip");
 		if (cookie != null) {
 			request.header("Cookie", cookie);
 		}
@@ -116,9 +122,9 @@ final class Api implements AutoCloseable {
 		}
 		long sentAt = System.nanoTime();
 		try {
-			HttpResponse<String> response = client().send(request.build(), HttpResponse.BodyHandlers.ofString());
+			HttpResponse<byte[]> response = client().send(request.build(), HttpResponse.BodyHandlers.ofByteArray());
 			long elapsed = System.nanoTime() - sentAt;
-			Response result = new Response(response.statusCode(), response.body(), response.headers(), sentAt);
+			Response result = new Response(response.statusCode(), decode(response), response.headers(), sentAt);
 			if (result.ok()) {
 				metrics.recordLatency(kind, elapsed);
 			}
@@ -149,6 +155,21 @@ final class Api implements AutoCloseable {
 			.GET()
 			.build();
 		return client().send(request, HttpResponse.BodyHandlers.ofLines());
+	}
+
+	/** 압축(gzip)해서 온 응답이면 풀어서 글자로 바꾼다. 작은 응답(에러 등)은 압축하지 않고 온다. */
+	private static String decode(HttpResponse<byte[]> response) throws IOException {
+		byte[] body = response.body();
+		boolean gzip = response.headers()
+			.firstValue("content-encoding")
+			.map(encoding -> encoding.equalsIgnoreCase("gzip"))
+			.orElse(false);
+		if (gzip) {
+			try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(body))) {
+				body = in.readAllBytes();
+			}
+		}
+		return new String(body, StandardCharsets.UTF_8);
 	}
 
 	/** 서버의 에러 응답(ProblemDetail)에 붙은 code(예: MENU_HAS_JOINERS). 왜 거절됐는지 결과에 보여 준다. 없으면 빈 문자열. */
