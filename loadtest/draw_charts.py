@@ -1,16 +1,23 @@
-"""부하 테스트 결과로 docs/load-test.md의 그래프 3개를 그린다.
+"""부하 테스트 결과로 docs/load-test.md의 그래프를 그린다.
 
 부하 테스트 프로그램(Java)과 따로, 문서용 그래프만 그리는 스크립트다. Python 3과 matplotlib가 필요하다.
 
     pip install matplotlib
-    python draw_charts.py <ramp 결과 csv> <server-stats의 host.csv> <그림을 넣을 폴더> [502가 몰린 시각=건수 ...]
+    python draw_charts.py <ramp 결과 csv> <server-stats의 host.csv> <그림을 넣을 폴더> [502가 몰린 시각=건수 ...] [--after]
 
-예 (2026-12-21 결과):
+예 (2026-12-21 처음 잰 결과, 그래프 3개):
 
     python draw_charts.py ../docs/load-test/ramp-20261221-014938.csv \
         ../docs/load-test/server-stats-20261221T0133Z/host.csv ../docs/load-test 01:59:36=164 02:03:01=28
 
+예 (2026-12-21 메모리를 고친 뒤 잰 결과, 그래프 2개):
+
+    python draw_charts.py ../docs/load-test/ramp-20261221-065914.csv \
+        ../docs/load-test/server-stats-20261221T0657Z/host.csv ../docs/load-test --after
+
 502가 몰린 시각(UTC)은 Caddy 로그에서 센다(docs/load-test.md의 "병목 분석").
+--after를 붙이면 파일 이름 끝에 -after를, 제목 앞에 "메모리를 고친 뒤"를 붙인다.
+처음 그래프와 견주는 데 쓰는 응답 시간과 서버 CPU 그래프만 그린다.
 """
 import csv
 import sys
@@ -63,7 +70,7 @@ def read_ramp(path):
         return list(csv.DictReader(f))
 
 
-def ramp_latency(rows, out):
+def ramp_latency(rows, out, suffix="", title_prefix=""):
     from matplotlib.ticker import FixedLocator, NullLocator
     rooms = [int(r["rooms"]) for r in rows]
     update = [float(r["update_all_p95_ms"]) / 1000 for r in rows]
@@ -80,8 +87,12 @@ def ramp_latency(rows, out):
                 bbox=dict(facecolor="white", edgecolor="none", pad=1.5))
     if passed_last:
         ax.axvline(passed_last, color=AXIS, linewidth=1, zorder=1)
-        ax.text(passed_last + 2, 3.0, f"기준을 지킨\n마지막 단계\n(방 {passed_last}개)",
-                color=MUTED, fontsize=9, va="center", ha="left")
+        # 글자는 세로선 오른쪽에 둔다. 다음 단계의 화면 갱신 선이 글자 높이(1.5초 위)로 올라오면 겹치므로 왼쪽에 둔다.
+        after_pass = [u for n, u in zip(rooms, update) if n > passed_last]
+        right_free = not after_pass or after_pass[0] < 1.5
+        ax.text(passed_last + 2 if right_free else passed_last - 2, 3.0,
+                f"기준을 지킨\n마지막 단계\n(방 {passed_last}개)",
+                color=MUTED, fontsize=9, va="center", ha="left" if right_free else "right")
     ax.annotate("화면 갱신", (rooms[-1], update[-1]), xytext=(9, 0), textcoords="offset points",
                 color=TEXT, fontsize=9, va="center")
     ax.annotate("버튼 요청", (rooms[-1], action[-1]), xytext=(9, 0), textcoords="offset points",
@@ -101,8 +112,8 @@ def ramp_latency(rows, out):
     ax.set_xticks(rooms)
     ax.set_xlim(0, rooms[-1] * 1.13)
     ax.legend(loc="upper left")
-    ax.set_title("방 수를 늘릴 때 응답 시간", loc="left", fontsize=12, color=TEXT)
-    fig.savefig(f"{out}/ramp-latency.png")
+    ax.set_title(f"{title_prefix}방 수를 늘릴 때 응답 시간", loc="left", fontsize=12, color=TEXT)
+    fig.savefig(f"{out}/ramp-latency{suffix}.png")
     plt.close(fig)
 
 
@@ -138,7 +149,7 @@ def parse_time(value):
     return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
-def server_timeline(rows, host_path, bursts, out):
+def server_timeline(rows, host_path, bursts, out, suffix="", title_prefix=""):
     with open(host_path, encoding="utf-8") as f:
         host = list(csv.DictReader(f))
     start = datetime.fromisoformat(rows[0]["started_utc"][:19]).replace(tzinfo=timezone.utc)
@@ -164,6 +175,13 @@ def server_timeline(rows, host_path, bursts, out):
                     ha="right", va="bottom", color=TEXT, fontsize=8.5,
                     bbox=dict(facecolor="white", edgecolor="none", pad=1),
                     arrowprops=dict(arrowstyle="-", color=MUTED, linewidth=1))
+    if not bursts:
+        # 502가 없었으면 iowait가 가장 높았던 값을 적어 둔다(처음 그래프의 솟은 값과 견줄 수 있게).
+        top = max(range(len(iowait)), key=lambda i: iowait[i])
+        ax.annotate(f"iowait 가장 높을 때 {iowait[top]}%", (t[top], iowait[top]), xytext=(10, 22),
+                    textcoords="offset points", ha="left", va="bottom", color=TEXT, fontsize=8.5,
+                    bbox=dict(facecolor="white", edgecolor="none", pad=1),
+                    arrowprops=dict(arrowstyle="-", color=MUTED, linewidth=1))
     ax.annotate("CPU 사용", (t[-1], busy[-1]), xytext=(6, 0), textcoords="offset points",
                 color=TEXT, fontsize=8.5, va="center")
     ax.annotate("iowait", (t[-1], iowait[-1]), xytext=(6, 0), textcoords="offset points",
@@ -173,20 +191,28 @@ def server_timeline(rows, host_path, bursts, out):
     ax.set_xlabel("시각 (UTC)")
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M", tz=timezone.utc))
     ax.legend(loc="lower right", ncol=2, bbox_to_anchor=(1, -0.32))
-    ax.set_title("운영 서버(t4g.small, vCPU 2개)의 CPU", loc="left", fontsize=12, color=TEXT, pad=22)
-    fig.savefig(f"{out}/server-cpu.png")
+    ax.set_title(f"{title_prefix}운영 서버(t4g.small, vCPU 2개)의 CPU", loc="left", fontsize=12, color=TEXT,
+                 pad=22)
+    fig.savefig(f"{out}/server-cpu{suffix}.png")
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    ramp_path, host_path, out = sys.argv[1:4]
+    args = sys.argv[1:]
+    after = "--after" in args
+    args = [a for a in args if a != "--after"]
+    ramp_path, host_path, out = args[:3]
     rows = read_ramp(ramp_path)
     day = rows[0]["started_utc"][:10]
     bursts = []
-    for arg in sys.argv[4:]:
+    for arg in args[3:]:
         hms, count = arg.split("=")
         bursts.append((parse_time(f"{day}T{hms}Z"), int(count)))
-    ramp_latency(rows, out)
-    ramp_throughput(rows, out)
-    server_timeline(rows, host_path, bursts, out)
+    if after:
+        ramp_latency(rows, out, "-after", "메모리를 고친 뒤, ")
+        server_timeline(rows, host_path, bursts, out, "-after", "메모리를 고친 뒤, ")
+    else:
+        ramp_latency(rows, out)
+        ramp_throughput(rows, out)
+        server_timeline(rows, host_path, bursts, out)
     print("ok")

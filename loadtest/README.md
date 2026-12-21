@@ -152,15 +152,19 @@ pkill -f server-stats.sh
 
 ## 그래프 그리기 (draw_charts.py)
 
-[docs/load-test.md](../docs/load-test.md)의 그래프 3개는 결과 CSV에서 그린다. 부하 테스트 프로그램과 따로, 문서용 그래프만 그리는 Python 스크립트다(matplotlib 필요).
+[docs/load-test.md](../docs/load-test.md)의 그래프는 결과 CSV에서 그린다. 부하 테스트 프로그램과 따로, 문서용 그래프만 그리는 Python 스크립트다(matplotlib 필요).
 
 ```bash
 pip install matplotlib
+# 처음 잰 결과 (그래프 3개)
 python draw_charts.py ../docs/load-test/ramp-20261221-014938.csv \
   ../docs/load-test/server-stats-20261221T0133Z/host.csv ../docs/load-test 01:59:36=164 02:03:01=28
+# 메모리를 고친 뒤 잰 결과 (그래프 2개, 파일 이름 끝에 -after)
+python draw_charts.py ../docs/load-test/ramp-20261221-065914.csv \
+  ../docs/load-test/server-stats-20261221T0657Z/host.csv ../docs/load-test --after
 ```
 
-마지막 인자들은 502가 몰린 시각(UTC)과 건수다. Caddy 로그에서 센다.
+`01:59:36=164`처럼 쓴 인자는 502가 몰린 시각(UTC)과 건수다. Caddy 로그에서 센다. `--after`를 붙이면 처음 그래프와 견줄 응답 시간과 서버 CPU 그래프만 그리고, 파일 이름 끝에 `-after`를, 제목 앞에 "메모리를 고친 뒤"를 붙인다.
 
 ## 운영 서버에 부하를 줄 때 지킬 것
 
