@@ -73,6 +73,42 @@ docker compose -f ../compose.prod.yaml down
 - `-Dstdout.encoding=UTF-8`: 윈도우 터미널에서 한글이 깨지지 않게 한다.
 - 내 PC에서는 서버와 이 프로그램이 같은 컴퓨터에서 돌아서, "부하 보내는 쪽 CPU"에 서버 몫도 섞인다.
 
+### 메모리 나눠 보기 (결정 80번에서 쓴 방법)
+
+연결이 늘 때 앱, Caddy, MySQL의 메모리가 얼마나 느는지 내 PC에서 잰다. 앞의 리허설과 달리 레포 루트에서 실행한다. jar는 위에서처럼 `loadtest` 폴더에서 `./gradlew jar`로 먼저 만들어 둔다.
+
+```bash
+# 1) 운영처럼 컨테이너마다 CPU를 2개로 제한하고, 자바 메모리 분석(NMT)을 켠다. 이 파일은 커밋하지 않는다.
+#    JAVA_TOOL_OPTIONS에는 compose.prod.yaml의 값을 그대로 쓰고 끝에 NMT만 더한다.
+cat > measure.override.yaml <<'EOF'
+services:
+  app:
+    cpus: 2
+    environment:
+      JAVA_TOOL_OPTIONS: <compose.prod.yaml의 값> -XX:NativeMemoryTracking=summary
+  mysql: { cpus: 2 }
+  caddy: { cpus: 2 }
+EOF
+docker compose -f compose.prod.yaml -f measure.override.yaml up -d --build
+
+# 2) 부하 프로그램을 Caddy와 같은 네트워크 안에서 돌린다. 윈도우의 포트 연결을 거치지 않아서, 연결이 수천 개여도 PC 쪽이 먼저 막히지 않는다.
+docker run --rm --network container:what-to-eat-prod-caddy-1 -v "$(pwd)/loadtest/build/libs:/work" -w /work \
+  eclipse-temurin:25-jre java -jar loadtest.jar --target https://localhost --insecure \
+  --scenario idle --steps 500,1000,2000 --hold-seconds 90 --clients 16
+
+# 3) 단계마다 지켜보는 동안 잰다. 앱 이미지(JRE)에는 jcmd가 없어서, JDK 컨테이너를 앱과 같은 프로세스 공간에 붙인다(앱 사용자 999).
+jcmd() { docker run --rm --pid=container:what-to-eat-prod-app-1 --user 999:999 eclipse-temurin:25-jdk jcmd 1 "$@"; }
+jcmd GC.run                                  # GC를 한 번 돌려 죽은 객체를 치운다
+jcmd GC.heap_info                            # Tenured의 used가 힙에 살아 있는 객체
+jcmd VM.native_memory summary                # 힙 밖 메모리를 항목별로
+jcmd GC.class_histogram | head -25           # 힙을 무엇이 차지하는지
+docker exec what-to-eat-prod-app-1 cat /sys/fs/cgroup/memory.current   # 컨테이너 메모리(바이트). caddy, mysql도 같다
+docker exec what-to-eat-prod-caddy-1 wget -qO- http://127.0.0.1:2019/metrics | grep -E "^go_(goroutines|memstats_heap_inuse_bytes) "
+```
+
+- 윈도우의 Git Bash에서는 경로가 바뀌지 않게 명령 앞에 `MSYS_NO_PATHCONV=1`을 붙이고, `$(pwd)` 대신 `$(pwd -W)`를 쓴다.
+- 예전 리허설에서 만든 DB 볼륨이 남아 있고 `.env`의 비밀번호가 그때와 다르면 앱이 DB에 접속하지 못한다. `docker compose -p <다른 이름>`으로 따로 띄우면 기존 볼륨을 건드리지 않는다(그러면 컨테이너 이름도 `<다른 이름>-app-1`처럼 바뀐다).
+
 ## 옵션
 
 | 옵션 | 뜻 | 기본값 |
