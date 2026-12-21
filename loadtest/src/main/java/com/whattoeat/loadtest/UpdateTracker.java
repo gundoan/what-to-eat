@@ -1,5 +1,6 @@
 package com.whattoeat.loadtest;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
 
 /**
  * "화면 갱신 시간"을 잰다: 한 사람이 버튼을 누른 순간부터, 방의 다른 사람들 화면(SSE)에 그 결과가 도착하기까지.
@@ -65,6 +67,28 @@ final class UpdateTracker {
 					iterator.remove();
 				}
 			}
+		}
+		if (pending.isEmpty()) {
+			notifyAll();
+		}
+	}
+
+	/**
+	 * 아직 누군가 받지 못한 행동이 모두 도착할 때까지 기다린다. 길어야 timeout까지.
+	 * <p>
+	 * 판이 끝나면 가상 참여자는 결과를 보는 대로 할 일을 마친다. 그런데 마지막으로 누른 사람은 결과를 SSE보다 응답으로 먼저 안다.
+	 * 이때 바로 연결을 닫으면, 그 사람에게 오는 중이던 SSE까지 "못 받은 갱신"으로 잘못 센다.
+	 * 실제 브라우저는 결과 화면을 열어 둔 채 마저 받으므로, 닫기 전에 기다린다.
+	 * </p>
+	 */
+	synchronized void awaitDelivered(Duration timeout) throws InterruptedException {
+		long deadline = System.nanoTime() + timeout.toNanos();
+		while (!pending.isEmpty()) {
+			long left = deadline - System.nanoTime();
+			if (left <= 0) {
+				return;
+			}
+			TimeUnit.NANOSECONDS.timedWait(this, left);
 		}
 	}
 

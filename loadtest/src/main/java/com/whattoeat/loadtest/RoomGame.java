@@ -25,6 +25,9 @@ final class RoomGame {
 
 	private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(15);
 
+	/** 판이 끝난 뒤, 오는 중인 화면 갱신을 받으려고 연결을 닫지 않고 기다리는 시간의 한도. 그래도 오지 않은 것만 "못 받은 갱신"이다. */
+	private static final Duration DELIVERY_GRACE = Duration.ofSeconds(10);
+
 	private final Api api;
 
 	private final Options options;
@@ -69,7 +72,15 @@ final class RoomGame {
 	 */
 	boolean play(Duration timeout) {
 		try {
-			return run(timeout, true);
+			boolean finished = run(timeout, true);
+			if (finished) {
+				tracker.awaitDelivered(DELIVERY_GRACE);
+			}
+			return finished;
+		}
+		catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			return false;
 		}
 		finally {
 			close();
