@@ -9,6 +9,9 @@ spring:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      # DB 연결 수(HikariCP 기본값과 같다). 요청을 처리하는 스레드 수도 이 값을 따른다(아래 server.tomcat.threads.max).
+      maximum-pool-size: 10
   jpa:
     hibernate:
       # 테이블은 Flyway SQL로만 만들고, JPA는 엔티티와 테이블이 맞는지 검사만 한다.
@@ -39,6 +42,14 @@ spring:
       pool:
         # 단계 타이머(1초마다), SSE 하트비트(10초마다), 오래된 방 정리(매일 새벽 4시)가 서로를 기다리지 않게 스레드를 3개 둔다.
         size: 3
+
+server:
+  tomcat:
+    threads:
+      # 요청을 처리하는 스레드 수를 DB 연결 수와 같게 둔다(결정 82번).
+      # 기본값(200)이면 CPU가 다 찼을 때 스레드 190개가 DB 연결을 기다리며 줄을 서고, 화면 갱신(SSE)을 보내는 스레드도 그 줄에 같이 선다.
+      # 같게 두면 남는 요청은 Tomcat의 대기열에서 기다리고, 화면 갱신을 보내는 스레드는 DB 연결을 금방 받는다.
+      max: ${spring.datasource.hikari.maximum-pool-size}
 
 app:
   participant-cookie:
