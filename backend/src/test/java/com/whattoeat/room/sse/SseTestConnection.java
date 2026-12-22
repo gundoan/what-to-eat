@@ -81,6 +81,11 @@ final class SseTestConnection implements AutoCloseable {
 		}
 	}
 
+	/** 서버가 연결을 끝낼 때까지 기다린다. 시간 안에 끝나면 true다. */
+	boolean awaitEnd(Duration timeout) throws InterruptedException {
+		return reader.join(timeout);
+	}
+
 	@Override
 	public void close() {
 		lines.close();
