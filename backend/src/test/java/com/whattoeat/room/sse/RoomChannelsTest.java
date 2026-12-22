@@ -58,6 +58,22 @@ class RoomChannelsTest {
 		assertThat(channel.connectedCountChanged()).as("새 사람이 들어왔다").isTrue();
 	}
 
+	@Test
+	@DisplayName("서버가 꺼질 때 모든 방의 연결을 한꺼번에 빼서 돌려준다")
+	void removesAllConnections() {
+		Subscriber first = subscriber(1);
+		Subscriber second = subscriber(2);
+		Subscriber otherRoom = subscriber(3);
+		channels.add(ROOM, first);
+		channels.add(ROOM, second);
+		channels.add("ZzZzZ99999", otherRoom);
+
+		assertThat(channels.removeAll()).containsExactlyInAnyOrder(first, second, otherRoom);
+		assertThat(channels.find(ROOM)).isEmpty();
+		assertThat(channels.connectedParticipantIds("ZzZzZ99999")).isEmpty();
+		assertThat(channels.removeAll()).as("이미 모두 뺐다").isEmpty();
+	}
+
 	private static Subscriber subscriber(long participantId) {
 		return new Subscriber(participantId, new SseEmitter());
 	}
