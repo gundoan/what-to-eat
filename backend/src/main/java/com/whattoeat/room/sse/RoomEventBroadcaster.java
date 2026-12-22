@@ -2,6 +2,7 @@ package com.whattoeat.room.sse;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import com.whattoeat.room.application.RoomChangedEvent;
@@ -12,6 +13,8 @@ import com.whattoeat.room.sse.RoomChannels.Subscriber;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -30,10 +33,13 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * <li>방 상태를 바꾼 요청은 보내는 일을 맡기기만 하고 바로 끝난다. 읽고 보내는 일은 보내기 전용 스레드가 한다(RoomBroadcastQueue).
  * 그래서 요청이 바꾼 결과(HTTP 응답)가 SSE보다 먼저 도착할 수 있고, 화면은 방 상태의 버전으로 늦게 도착한 옛 상태를 버린다.</li>
  * <li>방 상태에는 "지금 접속 중"인 사람 수도 들어 있다. 새 사람이 방 화면을 열거나, 끊긴 연결을 정리해서 이 숫자가 바뀌면 모두에게 다시 보낸다.</li>
+ * <li>서버가 꺼질 때는 웹 서버가 처리 중인 요청을 기다리기 전에, 열려 있는 연결을 먼저 닫고 그 뒤로 오는 새 연결은 받자마자 닫는다.
+ * 방 화면 연결은 화면을 닫을 때까지 끝나지 않는 요청이라, 그냥 두면 웹 서버가 30초를 다 기다린 뒤에야 꺼진다(결정 81번).
+ * 화면은 스스로 다시 연결해서 새로 켜진 서버에 붙는다.</li>
  * </ul>
  */
 @Component
-public class RoomEventBroadcaster {
+public class RoomEventBroadcaster implements SmartLifecycle {
 
 	private static final Logger log = LoggerFactory.getLogger(RoomEventBroadcaster.class);
 
@@ -60,6 +66,22 @@ public class RoomEventBroadcaster {
 
 	private final RoomBroadcastQueue broadcastQueue;
 
+	/**
+	 * "꺼지는 중인지 확인하고 연결을 등록하는 일"과 "꺼지는 중으로 바꾸고 연결을 모두 빼는 일"이 섞이지 않게 하는 잠금.
+	 * 섞이면 서버가 연결을 모두 뺀 직후에 등록된 연결 하나가 닫히지 않고 남아, 다시 30초를 기다리게 된다.
+	 * 잠그는 동안 하는 일이 목록에 넣고 빼는 것뿐이라, 연결이 몰려도 거의 기다리지 않는다.
+	 */
+	private final Object lifecycleLock = new Object();
+
+	/**
+	 * 서버가 꺼지는 중이면 true다. 이때 들어온 연결은 받자마자 닫는다. lifecycleLock을 잡은 채로만 읽고 쓴다.
+	 * 처음 값이 false인 이유: 이 객체는 웹 서버가 켜진 뒤에 켜지므로(getPhase 참고), 그 사이에 온 연결도 받아야 한다.
+	 */
+	private boolean closing;
+
+	/** start()에서 켜고 stop()에서 끈다. Spring은 이 값이 true일 때만 stop()을 부른다. */
+	private volatile boolean running;
+
 	RoomEventBroadcaster(RoomChannels channels, RoomStateReader roomStateReader) {
 		this.channels = channels;
 		this.roomStateReader = roomStateReader;
@@ -71,15 +93,69 @@ public class RoomEventBroadcaster {
 		broadcastQueue.close();
 	}
 
+	@Override
+	public void start() {
+		synchronized (lifecycleLock) {
+			closing = false;
+		}
+		running = true;
+	}
+
 	/**
-	 * 새 연결을 등록하고, 연결되자마자 현재 화면 정보를 한 번 보낸다.
+	 * 서버가 꺼지기 시작하면 불린다. 열려 있는 방 화면 연결을 모두 닫고, 이 뒤로 오는 새 연결은 받자마자 닫게 한다.
+	 * 닫는 일(complete)은 연결을 끝내라고 맡기기만 하고 바로 돌아오므로, 연결이 많아도 오래 걸리지 않는다.
+	 */
+	@Override
+	public void stop() {
+		List<Subscriber> open;
+		synchronized (lifecycleLock) {
+			closing = true;
+			open = channels.removeAll();
+		}
+		running = false;
+		for (Subscriber subscriber : open) {
+			try {
+				subscriber.emitter().complete();
+			}
+			catch (RuntimeException e) {
+				// 이미 끊긴 연결이면 닫다가 예외가 날 수 있다. 나머지 연결은 계속 닫는다.
+				log.debug("방 화면 연결을 닫지 못했다", e);
+			}
+		}
+		log.info("서버를 끄기 전에 열려 있던 방 화면 연결 {}개를 닫았다", open.size());
+	}
+
+	@Override
+	public boolean isRunning() {
+		return running;
+	}
+
+	/**
+	 * 웹 서버가 처리 중인 요청을 기다리는 단계(GRACEFUL_SHUTDOWN_PHASE)보다 바로 먼저 멈춘다.
+	 * Spring은 끌 때 이 값이 큰 것부터 멈추고, 켤 때는 작은 것부터 켠다. 그래서 켤 때는 웹 서버가 켜진 뒤에 켜진다.
+	 */
+	@Override
+	public int getPhase() {
+		return WebServerApplicationContext.GRACEFUL_SHUTDOWN_PHASE + 1;
+	}
+
+	/**
+	 * 새 연결을 등록하고, 연결되자마자 현재 화면 정보를 한 번 보낸다. 서버가 꺼지는 중이면 받자마자 닫는다.
 	 *
 	 * @param participantId 연결을 연 참여자. 쿠키로 확인한 값이라 다른 사람 행세를 할 수 없다
 	 */
 	public SseEmitter subscribe(String roomCode, long participantId) {
 		Subscriber subscriber = new Subscriber(participantId, new SseEmitter(CONNECTION_TIMEOUT_MILLIS));
-		RoomChannel channel = channels.add(roomCode, subscriber);
 		SseEmitter emitter = subscriber.emitter();
+		RoomChannel channel;
+		synchronized (lifecycleLock) {
+			if (closing) {
+				// 열어 두면 서버가 이 연결이 끝나기를 기다리느라 늦게 꺼진다. 화면은 다시 연결하다가 새로 켜진 서버에 붙는다.
+				emitter.complete();
+				return emitter;
+			}
+			channel = channels.add(roomCode, subscriber);
+		}
 		emitter.onCompletion(() -> channels.remove(roomCode, subscriber));
 		// 시간 초과 때 직접 닫지 않으면 Spring이 이미 응답 중인 연결에 에러 응답을 쓰려다 경고를 남긴다.
 		emitter.onTimeout(emitter::complete);

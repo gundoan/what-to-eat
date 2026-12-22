@@ -1,5 +1,6 @@
 package com.whattoeat.room.sse;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,21 @@ class RoomChannels implements RoomPresence {
 			channel.subscribers.remove(subscriber);
 			return channel.subscribers.isEmpty() ? null : channel;
 		});
+	}
+
+	/**
+	 * 모든 방의 연결을 빼서 돌려준다. 서버가 꺼질 때 남은 연결을 한꺼번에 닫으려고 쓴다.
+	 * 빼는 동안 새로 들어온 연결은 빠지지 않을 수 있어서, 부르는 쪽(RoomEventBroadcaster)이 새 연결을 따로 막는다.
+	 */
+	List<Subscriber> removeAll() {
+		List<Subscriber> removed = new ArrayList<>();
+		for (String roomCode : channels.keySet()) {
+			RoomChannel channel = channels.remove(roomCode);
+			if (channel != null) {
+				removed.addAll(channel.subscribers);
+			}
+		}
+		return removed;
 	}
 
 	Optional<RoomChannel> find(String roomCode) {
