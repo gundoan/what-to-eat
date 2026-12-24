@@ -217,7 +217,7 @@ Caddy의 앱 목록에 app-3을 미리 넣어 두고(꺼져 있어서 상태 확
 - 방마다 "마지막으로 보낸 버전"을 연결 목록(`RoomChannel`)에 적어 둔다. 보낼 때 어차피 방 상태를 읽으므로, 그 버전을 적으면 된다.
 - 1초마다, 이 앱이 연결을 들고 있는 방들의 버전을 한 번에 읽는다: `SELECT code, version FROM room WHERE code IN (...)`. 방 코드에는 유일 인덱스(`uk_room_code`)가 있다. 방이 많으면 몇백 개씩 나눠 읽는다.
 - 적어 둔 버전보다 높은 방은 지금의 보내기 대기열([RoomBroadcastQueue](../backend/src/main/java/com/whattoeat/room/sse/RoomBroadcastQueue.java))에 맡긴다. 같은 방이 이미 대기 중이면 하나로 합쳐진다.
-- 방 버전(`room.version`)은 이미 있다. 화면이 늦게 도착한 옛 상태를 버리려고 만든 번호인데, 방을 바꾸는 요청이 모두 이 번호를 올리므로([RoomChanges](../backend/src/main/java/com/whattoeat/room/application/RoomChanges.java)) "이 방이 바뀌었나"를 알려 주는 데도 쓸 수 있다.
+- 방 버전(`room.version`)은 이미 있다. 화면이 늦게 도착한 옛 상태를 버리려고 만든 번호인데, 방을 바꾸는 일은 요청이든 단계 타이머든 모두 이 번호를 올리므로([RoomChanges](../backend/src/main/java/com/whattoeat/room/application/RoomChanges.java)) "이 방이 바뀌었나"를 알려 주는 데도 쓸 수 있다.
 - 테스트: 앱 두 개를 띄운 통합 테스트에서, 앱 A에 연결한 화면이 앱 B에서 생긴 변경과 B가 넘긴 시간 초과를 1초 안에 받는지 확인한다.
 
 ### 지금 접속 중
