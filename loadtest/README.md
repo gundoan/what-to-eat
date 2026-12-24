@@ -109,6 +109,42 @@ docker exec what-to-eat-prod-caddy-1 wget -qO- http://127.0.0.1:2019/metrics | g
 - 윈도우의 Git Bash에서는 경로가 바뀌지 않게 명령 앞에 `MSYS_NO_PATHCONV=1`을 붙이고, `$(pwd)` 대신 `$(pwd -W)`를 쓴다.
 - 예전 리허설에서 만든 DB 볼륨이 남아 있고 `.env`의 비밀번호가 그때와 다르면 앱이 DB에 접속하지 못한다. `docker compose -p <다른 이름>`으로 따로 띄우면 기존 볼륨을 건드리지 않는다(그러면 컨테이너 이름도 `<다른 이름>-app-1`처럼 바뀐다).
 
+### 요청 스레드 수 비교하기 (결정 82번에서 쓴 방법)
+
+요청을 처리하는 스레드 수만 바꿔 가며 같은 램프를 돌려 비교한다. 운영 서버처럼 앱, MySQL, Caddy가 CPU 2개를 나눠 쓰게 묶고, 부하 프로그램은 나머지 CPU에서 돌려서 서버 몫의 CPU를 빼앗지 않게 한다. 레포 루트에서 실행한다.
+
+```bash
+# 1) 세 컨테이너를 CPU 0, 1번에 묶고, 스레드 수를 환경 변수로 바꿀 수 있게 한다. 이 파일은 커밋하지 않는다.
+cat > measure.override.yaml <<'EOF'
+services:
+  app:
+    cpuset: "0,1"
+    environment:
+      SERVER_TOMCAT_THREADS_MAX: "${THREADS:-10}"
+  mysql: { cpuset: "0,1" }
+  caddy: { cpuset: "0,1" }
+EOF
+docker compose -f compose.prod.yaml -f measure.override.yaml up -d --build
+
+# 2) 값마다 앱만 새로 띄운다. 매번 자바가 처음 상태에서 시작해서 조건이 같아진다.
+THREADS=200 docker compose -f compose.prod.yaml -f measure.override.yaml up -d --force-recreate --no-deps app
+
+# 3) 램프를 돌리는 동안, 다른 터미널에서 컨테이너 자원을 5초마다 적는다. PIDs가 컨테이너 안의 스레드 수다.
+while :; do docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.PIDs}}' \
+  what-to-eat-prod-app-1 what-to-eat-prod-mysql-1 what-to-eat-prod-caddy-1 | sed "s|^|$(date +%s),|"; sleep 4; done > containers.csv
+
+# 4) 부하 프로그램은 CPU 2~11번에서, Caddy와 같은 네트워크 안에서 돌린다.
+mkdir -p loadtest/results/threads-200
+MSYS_NO_PATHCONV=1 docker run --rm --cpuset-cpus 2-11 --network container:what-to-eat-prod-caddy-1 \
+  -v "$(pwd -W)/loadtest/build/libs:/work:ro" -v "$(pwd -W)/loadtest/results/threads-200:/out" -w /work \
+  eclipse-temurin:25-jre java -jar loadtest.jar --target https://localhost --insecure \
+  --scenario ramp --steps 30,40,60,80,120 --warmup-seconds 20 --step-seconds 60 --out /out
+```
+
+- CPU 번호는 Docker Desktop에 CPU가 12개일 때 기준이다. 몇 개인지는 `docker info`의 `CPUs`로 본다.
+- 앱을 새로 띄운 직후의 첫 단계(방 30개)는 자바가 코드를 아직 덜 최적화한 상태라 비교에서 뺀다.
+- 한 번씩만 재면 값마다의 차이가 실행마다의 차이보다 작을 수 있다. 비교할 값들을 번갈아 가며 여러 번 잰다.
+
 ## 옵션
 
 | 옵션 | 뜻 | 기본값 |
