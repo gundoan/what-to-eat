@@ -1,0 +1,60 @@
+{
+  "mode": "presence",
+  "label": "one",
+  "participants": 6,
+  "seen": [
+    {
+      "sse": "app",
+      "connectedShown": 6
+    },
+    {
+      "sse": "app",
+      "connectedShown": 6
+    },
+    {
+      "sse": "app",
+      "connectedShown": 6
+    },
+    {
+      "sse": "app",
+      "connectedShown": 6
+    },
+    {
+      "sse": "app",
+      "connectedShown": 6
+    },
+    {
+      "sse": "app",
+      "connectedShown": 6
+    }
+  ],
+  "start": {
+    "action": "next-phase",
+    "status": 200,
+    "handledBy": "app",
+    "version": 6,
+    "responseMs": 39,
+    "others": [
+      {
+        "sse": "app",
+        "ms": 47
+      },
+      {
+        "sse": "app",
+        "ms": 48
+      },
+      {
+        "sse": "app",
+        "ms": 47
+      },
+      {
+        "sse": "app",
+        "ms": 47
+      },
+      {
+        "sse": "app",
+        "ms": 55
+      }
+    ]
+  }
+}

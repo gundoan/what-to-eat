@@ -1,0 +1,60 @@
+{
+  "mode": "presence",
+  "label": "rr",
+  "participants": 6,
+  "seen": [
+    {
+      "sse": "app-2",
+      "connectedShown": 2
+    },
+    {
+      "sse": "app-1",
+      "connectedShown": 4
+    },
+    {
+      "sse": "app-2",
+      "connectedShown": 2
+    },
+    {
+      "sse": "app-1",
+      "connectedShown": 4
+    },
+    {
+      "sse": "app-1",
+      "connectedShown": 4
+    },
+    {
+      "sse": "app-1",
+      "connectedShown": 4
+    }
+  ],
+  "start": {
+    "action": "next-phase",
+    "status": 200,
+    "handledBy": "app-1",
+    "version": 6,
+    "responseMs": 86,
+    "others": [
+      {
+        "sse": "app-1",
+        "ms": 54
+      },
+      {
+        "sse": "app-2",
+        "ms": null
+      },
+      {
+        "sse": "app-1",
+        "ms": 54
+      },
+      {
+        "sse": "app-1",
+        "ms": 55
+      },
+      {
+        "sse": "app-1",
+        "ms": 54
+      }
+    ]
+  }
+}
