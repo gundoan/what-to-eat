@@ -1,0 +1,129 @@
+{
+  "mode": "scaleup",
+  "label": "hash3",
+  "before": [
+    {
+      "code": "dgePdtymRL",
+      "app": "app-1"
+    },
+    {
+      "code": "pRYbKMPHbp",
+      "app": "app-1"
+    },
+    {
+      "code": "D3zXR04E8s",
+      "app": "app-1"
+    },
+    {
+      "code": "FYv6WWsggx",
+      "app": "app-2"
+    },
+    {
+      "code": "XR1WgJCCXa",
+      "app": "app-2"
+    },
+    {
+      "code": "I5tZ7XKd3O",
+      "app": "app-2"
+    }
+  ],
+  "firstMoveMs": 9734,
+  "after": [
+    {
+      "room": "dgePdtymRL",
+      "roomApp": "app-1",
+      "movedTo3": false,
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 2,
+      "responseMs": 102,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 108
+        }
+      ]
+    },
+    {
+      "room": "pRYbKMPHbp",
+      "roomApp": "app-1",
+      "movedTo3": false,
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 2,
+      "responseMs": 83,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 100
+        }
+      ]
+    },
+    {
+      "room": "D3zXR04E8s",
+      "roomApp": "app-1",
+      "movedTo3": false,
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 2,
+      "responseMs": 64,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 70
+        }
+      ]
+    },
+    {
+      "room": "FYv6WWsggx",
+      "roomApp": "app-2",
+      "movedTo3": true,
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-3",
+      "version": 2,
+      "responseMs": 136,
+      "others": [
+        {
+          "sse": "app-2",
+          "ms": null
+        }
+      ]
+    },
+    {
+      "room": "XR1WgJCCXa",
+      "roomApp": "app-2",
+      "movedTo3": true,
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-3",
+      "version": 2,
+      "responseMs": 55,
+      "others": [
+        {
+          "sse": "app-2",
+          "ms": null
+        }
+      ]
+    },
+    {
+      "room": "I5tZ7XKd3O",
+      "roomApp": "app-2",
+      "movedTo3": true,
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-3",
+      "version": 2,
+      "responseMs": 69,
+      "others": [
+        {
+          "sse": "app-2",
+          "ms": null
+        }
+      ]
+    }
+  ]
+}

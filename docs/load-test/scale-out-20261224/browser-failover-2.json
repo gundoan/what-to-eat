@@ -1,0 +1,383 @@
+{
+  "mode": "failover",
+  "label": "hash2",
+  "before": [
+    {
+      "code": "yVrVCNH9MQ",
+      "app": "app-1",
+      "sse": [
+        "app-1",
+        "app-1",
+        "app-1"
+      ]
+    },
+    {
+      "code": "rrsP6pTlbJ",
+      "app": "app-1",
+      "sse": [
+        "app-1",
+        "app-1",
+        "app-1"
+      ]
+    },
+    {
+      "code": "P3BchIljq2",
+      "app": "app-2",
+      "sse": [
+        "app-2",
+        "app-2",
+        "app-2"
+      ]
+    },
+    {
+      "code": "8Y5T435LjX",
+      "app": "app-2",
+      "sse": [
+        "app-2",
+        "app-2",
+        "app-2"
+      ]
+    }
+  ],
+  "stopMs": 557,
+  "reconnect": [
+    {
+      "room": "yVrVCNH9MQ",
+      "roomApp": "app-1",
+      "newConnections": 0,
+      "errors": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "yVrVCNH9MQ",
+      "roomApp": "app-1",
+      "newConnections": 0,
+      "errors": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "yVrVCNH9MQ",
+      "roomApp": "app-1",
+      "newConnections": 0,
+      "errors": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "roomApp": "app-1",
+      "newConnections": 0,
+      "errors": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "roomApp": "app-1",
+      "newConnections": 0,
+      "errors": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "roomApp": "app-1",
+      "newConnections": 0,
+      "errors": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "P3BchIljq2",
+      "roomApp": "app-2",
+      "brokeMs": 153,
+      "reopenedMs": 3173,
+      "stateMs": 3178,
+      "errors": 1,
+      "newEventSources": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "P3BchIljq2",
+      "roomApp": "app-2",
+      "brokeMs": 152,
+      "reopenedMs": 3192,
+      "stateMs": 3192,
+      "errors": 1,
+      "newEventSources": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "P3BchIljq2",
+      "roomApp": "app-2",
+      "brokeMs": 153,
+      "reopenedMs": 3187,
+      "stateMs": 3187,
+      "errors": 1,
+      "newEventSources": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "8Y5T435LjX",
+      "roomApp": "app-2",
+      "brokeMs": 152,
+      "reopenedMs": 3198,
+      "stateMs": 3199,
+      "errors": 1,
+      "newEventSources": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "8Y5T435LjX",
+      "roomApp": "app-2",
+      "brokeMs": 152,
+      "reopenedMs": 3181,
+      "stateMs": 3186,
+      "errors": 1,
+      "newEventSources": 0,
+      "sseNow": "app-1"
+    },
+    {
+      "room": "8Y5T435LjX",
+      "roomApp": "app-2",
+      "brokeMs": 152,
+      "reopenedMs": 3173,
+      "stateMs": 3178,
+      "errors": 1,
+      "newEventSources": 0,
+      "sseNow": "app-1"
+    }
+  ],
+  "afterStop": [
+    {
+      "room": "yVrVCNH9MQ",
+      "roomApp": "app-1",
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 3,
+      "responseMs": 71,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 87
+        },
+        {
+          "sse": "app-1",
+          "ms": 86
+        }
+      ]
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "roomApp": "app-1",
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 3,
+      "responseMs": 77,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 82
+        },
+        {
+          "sse": "app-1",
+          "ms": 82
+        }
+      ]
+    },
+    {
+      "room": "P3BchIljq2",
+      "roomApp": "app-2",
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 3,
+      "responseMs": 79,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 63
+        },
+        {
+          "sse": "app-1",
+          "ms": 63
+        }
+      ]
+    },
+    {
+      "room": "8Y5T435LjX",
+      "roomApp": "app-2",
+      "action": "next-phase",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 3,
+      "responseMs": 46,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 32
+        },
+        {
+          "sse": "app-1",
+          "ms": 32
+        }
+      ]
+    }
+  ],
+  "startedBackMoves": [
+    {
+      "room": "P3BchIljq2",
+      "msUntilRoutedBack": 9486
+    },
+    {
+      "room": "8Y5T435LjX",
+      "msUntilRoutedBack": 9528
+    }
+  ],
+  "afterBack": [
+    {
+      "room": "yVrVCNH9MQ",
+      "roomApp": "app-1",
+      "action": "proposal",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 4,
+      "responseMs": 101,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 123
+        },
+        {
+          "sse": "app-1",
+          "ms": 124
+        }
+      ]
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "roomApp": "app-1",
+      "action": "proposal",
+      "status": 200,
+      "handledBy": "app-1",
+      "version": 4,
+      "responseMs": 67,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": 74
+        },
+        {
+          "sse": "app-1",
+          "ms": 74
+        }
+      ]
+    },
+    {
+      "room": "P3BchIljq2",
+      "roomApp": "app-2",
+      "action": "proposal",
+      "status": 200,
+      "handledBy": "app-2",
+      "version": 4,
+      "responseMs": 196,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": null
+        },
+        {
+          "sse": "app-1",
+          "ms": null
+        }
+      ]
+    },
+    {
+      "room": "8Y5T435LjX",
+      "roomApp": "app-2",
+      "action": "proposal",
+      "status": 200,
+      "handledBy": "app-2",
+      "version": 4,
+      "responseMs": 111,
+      "others": [
+        {
+          "sse": "app-1",
+          "ms": null
+        },
+        {
+          "sse": "app-1",
+          "ms": null
+        }
+      ]
+    }
+  ],
+  "alive": [
+    {
+      "room": "yVrVCNH9MQ",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "yVrVCNH9MQ",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "yVrVCNH9MQ",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "rrsP6pTlbJ",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "P3BchIljq2",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "P3BchIljq2",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "P3BchIljq2",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "8Y5T435LjX",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "8Y5T435LjX",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    },
+    {
+      "room": "8Y5T435LjX",
+      "sse": "app-1",
+      "pingsLast11s": 1
+    }
+  ],
+  "reload": {
+    "room": "P3BchIljq2",
+    "versionBefore": 3,
+    "latest": 4,
+    "versionAfterReload": 4,
+    "sseAfterReload": "app-2",
+    "ms": 251
+  }
+}

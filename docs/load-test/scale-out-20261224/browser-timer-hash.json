@@ -1,0 +1,166 @@
+{
+  "mode": "timer",
+  "label": "hash",
+  "rooms": [
+    {
+      "room": "gANGl4Uo30",
+      "roomApp": "app-1",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-1",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 30209
+        },
+        {
+          "sse": "app-1",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 30209
+        }
+      ]
+    },
+    {
+      "room": "Jo6IQkA8o7",
+      "roomApp": "app-1",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-1",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 30089
+        },
+        {
+          "sse": "app-1",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 30090
+        }
+      ]
+    },
+    {
+      "room": "vmp25onXW1",
+      "roomApp": "app-1",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-1",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        },
+        {
+          "sse": "app-1",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        }
+      ]
+    },
+    {
+      "room": "9HxoI8oKNS",
+      "roomApp": "app-1",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-1",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        },
+        {
+          "sse": "app-1",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        }
+      ]
+    },
+    {
+      "room": "GgkGyvhT9Q",
+      "roomApp": "app-2",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-2",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 29986
+        },
+        {
+          "sse": "app-2",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 29986
+        }
+      ]
+    },
+    {
+      "room": "P9yGnQrtue",
+      "roomApp": "app-2",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-2",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        },
+        {
+          "sse": "app-2",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        }
+      ]
+    },
+    {
+      "room": "oIb86miV4V",
+      "roomApp": "app-1",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-1",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 30590
+        },
+        {
+          "sse": "app-1",
+          "lastStatus": "RANDOM_PICK",
+          "lastVersion": 3,
+          "sawMoveAfterStartMs": 30591
+        }
+      ]
+    },
+    {
+      "room": "TOisai2BnR",
+      "roomApp": "app-2",
+      "serverStatus": "RANDOM_PICK",
+      "serverVersion": 3,
+      "pages": [
+        {
+          "sse": "app-2",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        },
+        {
+          "sse": "app-2",
+          "lastStatus": "PROPOSING",
+          "lastVersion": 2,
+          "sawMoveAfterStartMs": null
+        }
+      ]
+    }
+  ]
+}
