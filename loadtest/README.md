@@ -145,6 +145,94 @@ MSYS_NO_PATHCONV=1 docker run --rm --cpuset-cpus 2-11 --network container:what-t
 - 앱을 새로 띄운 직후의 첫 단계(방 30개)는 자바가 코드를 아직 덜 최적화한 상태라 비교에서 뺀다.
 - 한 번씩만 재면 값마다의 차이가 실행마다의 차이보다 작을 수 있다. 비교할 값들을 번갈아 가며 여러 번 잰다.
 
+### 앱 두 대로 나눠 보내기 (결정 83번에서 쓴 방법)
+
+배포용 구성에서 앱만 두 대로 늘리고, Caddy가 앱을 고르는 방법을 바꿔 가며 화면 갱신이 제대로 가는지 본다. 결과는 [서버를 늘리는 설계](../docs/scale-out.md#내-pc에서-확인한-것)에 있다. 레포 루트에서 실행하고, jar는 위에서처럼 먼저 만들어 둔다. 실험 파일은 모두 깃에 올리지 않는 `loadtest/results/` 아래에 둔다.
+
+```bash
+# 1) 실험용 Caddy 설정 두 개. 어느 앱이 답했는지 응답 헤더(X-Upstream)에 적는다.
+mkdir -p loadtest/results/scale-exp/caddy
+cat > loadtest/results/scale-exp/caddy/Caddyfile.rr <<'EOF'
+{$SITE_ADDRESS} {
+	@compressible not path /api/rooms/*/events
+	encode @compressible zstd gzip
+
+	# 요청마다 번갈아 보낸다.
+	reverse_proxy what-to-eat-prod-app-1:8080 what-to-eat-prod-app-2:8080 {
+		lb_policy round_robin
+		header_down X-Upstream {http.reverse_proxy.upstream.hostport}
+	}
+}
+EOF
+cat > loadtest/results/scale-exp/caddy/Caddyfile.hash <<'EOF'
+{$SITE_ADDRESS} {
+	@compressible not path /api/rooms/*/events
+	encode @compressible zstd gzip
+
+	# 주소(/api/rooms/방코드/...)의 방 코드를 헤더에 넣고, 방 주소가 아니면 사용자가 보낸 같은 이름의 헤더를 지운다.
+	@room path_regexp room ^/api/rooms/([A-Za-z0-9]{10})(/|$)
+	request_header @room X-Room-Code {re.room.1}
+	@notRoom not path_regexp ^/api/rooms/[A-Za-z0-9]{10}(/|$)
+	request_header @notRoom -X-Room-Code
+
+	# 방 코드의 해시로 앱을 고른다. 죽은 앱은 상태 확인과 연결 실패로 뺀다.
+	reverse_proxy what-to-eat-prod-app-1:8080 what-to-eat-prod-app-2:8080 {
+		lb_policy header X-Room-Code
+		health_uri /actuator/health
+		health_interval 1s
+		health_timeout 1s
+		fail_duration 10s
+		lb_try_duration 5s
+		header_down X-Upstream {http.reverse_proxy.upstream.hostport}
+	}
+}
+EOF
+
+# 2) Caddy 컨테이너가 이 설정들을 읽을 수 있게 한다. 경로는 레포 루트 기준이다.
+cat > loadtest/results/scale-exp/scale.override.yaml <<'EOF'
+services:
+  caddy:
+    volumes:
+      - ./loadtest/results/scale-exp/caddy:/etc/caddy-exp:ro
+EOF
+dc() { docker compose -f compose.prod.yaml -f loadtest/results/scale-exp/scale.override.yaml "$@"; }
+
+# 3) 띄운다. 처음에는 앱 한 대에 기본 설정이다("한 대").
+dc up -d --build
+
+# 4) 앱을 두 대로 늘리고 Caddy 설정을 바꾼다. 떠 있는 컨테이너는 그대로 두고 앱만 하나 더 띄운다.
+#    설정은 Caddy를 다시 띄우지 않고 바로 바뀐다. Caddyfile.rr을 읽히면 "번갈아"다.
+#    "한 대"로 돌아가려면 --scale app=1로 줄이고 --config /etc/caddy/Caddyfile(기본 설정)을 다시 읽힌다.
+dc up -d --scale app=2 --no-recreate
+MSYS_NO_PATHCONV=1 docker exec what-to-eat-prod-caddy-1 caddy reload --config /etc/caddy-exp/Caddyfile.hash --adapter caddyfile
+
+# 5) 새 앱이 뜨기까지 10초쯤 기다린 뒤, 어느 앱이 답하는지 본다. 방을 하나 만들고 같은 방 주소를 여러 번 요청한다.
+#    "방 코드로"(hash)면 늘 같은 앱이고, "번갈아"(rr)면 요청마다 바뀐다. 방을 여러 개 만들면 두 앱으로 나뉜다.
+#    새 앱이 뜨기 전에는 상태 확인에서 빠져 있어서, "방 코드로"여도 모두 app-1로 간다.
+code=$(curl -sk -c loadtest/results/scale-exp/cookies.txt -X POST https://localhost/api/rooms | sed -E 's/.*"code":"([^"]+)".*/\1/')
+for i in 1 2 3 4; do
+  curl -sk -b loadtest/results/scale-exp/cookies.txt -D - -o /dev/null "https://localhost/api/rooms/$code" | grep -i '^x-upstream'
+done
+
+# 6) 램프를 돌린다(10명 방 10개, 6분). 결과 폴더 이름만 설정마다 바꾼다.
+mkdir -p loadtest/results/scale-exp/hash
+MSYS_NO_PATHCONV=1 docker run --rm --network container:what-to-eat-prod-caddy-1 \
+  -v "$(pwd -W)/loadtest/build/libs:/work:ro" -v "$(pwd -W)/loadtest/results/scale-exp/hash:/out" -w /work \
+  eclipse-temurin:25-jre java -jar loadtest.jar --target https://localhost --insecure \
+  --scenario ramp --steps 10 --warmup-seconds 20 --step-seconds 360 --out /out
+
+# 7) 앱 하나를 껐다가 다시 켠다(배포할 때 옛 앱을 끄는 것과 같다).
+docker stop what-to-eat-prod-app-2
+docker start what-to-eat-prod-app-2
+
+# 8) 끝나면 내린다. 데이터(볼륨)는 남는다.
+dc down
+```
+
+- 컨테이너 자원은 위의 "요청 스레드 수 비교하기"의 3)처럼 적는다. 앱이 두 대면 `what-to-eat-prod-app-2`도 넣는다.
+- 앱을 하나 더 늘려 보려면, `Caddyfile.hash`의 앱 목록에 `what-to-eat-prod-app-3:8080`을 더한 설정을 미리 읽혀 두고 `dc up -d --scale app=3 --no-recreate`로 늘린다. 꺼져 있는 동안은 상태 확인에서 빠져 있다가, 켜지면 그 앱의 몫인 방들이 옮겨 간다.
+- 브라우저 실험(지금 접속 중, 시간 초과, 앱 끄고 켜기, 앱 늘리기)은 headless Chrome으로 창마다 쿠키를 따로 둔 측정 스크립트로 했다. 실험용이라 커밋하지 않았다. 손으로 해 보려면 쿠키가 따로인 창(일반 창, 시크릿 창, 다른 브라우저)으로 같은 방에 들어가고, 개발자 도구의 네트워크 탭에서 `events` 요청의 응답 헤더 `X-Upstream`으로 어느 앱에 연결됐는지 본다.
+
 ## 옵션
 
 | 옵션 | 뜻 | 기본값 |
