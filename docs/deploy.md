@@ -310,7 +310,7 @@ git pull
 docker compose -f compose.prod.yaml up -d --build
 ```
 
-- 바뀐 서비스만 다시 만든다. 앱이 다시 뜨는 동안(운영 서버에서 약 11초) 열려 있던 화면에는 "연결이 끊겨서 다시 연결하는 중이에요..."가 보였다가 스스로 다시 연결된다.
+- 바뀐 서비스만 다시 만든다. 앱이 다시 뜨는 동안(운영 서버에서 약 11초. DB 구조를 바꾸는 배포는 Flyway가 도는 만큼 더 걸려서, 2026-12-28에는 약 14.5초 동안 응답하지 못했다) 열려 있던 화면에는 "연결이 끊겨서 다시 연결하는 중이에요..."가 보였다가 스스로 다시 연결된다.
 - 옛 앱은 종료 신호를 받으면 열려 있는 방 화면(SSE) 연결을 먼저 닫고 바로 꺼진다(운영 서버에서 0.25초). 원인과 고친 방법은 [81번](decisions.md#81-서버를-끌-때-방-화면sse-연결부터-닫기)에 있다.
   - 전에는 이 연결이 끝나기를 30초까지 기다리다가 Docker에 강제로 꺼져서, 그만큼 더 끊겼다. 운영 서버에서 앱을 멈춘 8번 중 2번(2026-12-10, 2026-12-21)이 그랬고, 12-21에는 MySQL까지 다시 만들어서 약 60초 동안 응답하지 못했다.
 - **`deploy/Caddyfile`이 바뀐 배포는 Caddy를 따로 새로 만든다.** 위 명령은 Caddy를 다시 만들지 않는다(compose 설정이 그대로라서). 게다가 Caddyfile은 파일 하나만 컨테이너에 이어 붙여(bind mount) 두었는데, `git pull`은 파일을 새 파일로 바꿔 써서 컨테이너는 옛 파일을 계속 본다. 그래서 Caddy 안에서 설정을 다시 읽게 해도(`caddy reload`) 옛 설정을 읽는다. 2026-12-28에 운영 서버의 Caddy가 한 버전 전 Caddyfile을 보고 있는 것을 확인했다([85번](decisions.md#85-caddy가-요청-본문을-받아-둔-뒤-앱에-넘기기-84번에서-찾은-스레드-붙잡기)).
@@ -348,7 +348,44 @@ docker compose -f compose.prod.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_
 ```
 
 - 전체, 날짜별(최근 30일), 어떻게 끝났나, 참여 인원별, 기능을 쓴 방, 시간대, 많이 고른 단계 시간이 표 7개로 나온다. 칸의 뜻은 `deploy/usage-stats.sql`의 설명에 있고, 날짜와 시간은 한국 시간이다.
+- 방이 하나도 없으면(지운 방의 요약도 없으면) 전체와 기능을 쓴 방, 표 2개만 나오고 숫자 칸은 0이나 NULL이다. 나머지 5개는 방을 묶어서 세는 표라 셀 방이 없으면 나오지 않는다. 날짜별은 최근 30일에 만든 방이 없을 때도 나오지 않는다. 2026-12-28 배포 직후의 운영 서버가 그랬다.
 - DB 비밀번호는 작은따옴표 안에 있어서 서버의 셸이 아니라 MySQL 컨테이너 안에서 풀린다. 화면이나 명령 기록에 남지 않는다.
+
+**확인용 방 지우기**: 배포를 확인하려고 만든 방([배포한 뒤 확인](manual-test.md#배포한-뒤-확인-컴퓨터--휴대폰-1대-이상))은 확인이 끝나면 지운다. 그대로 두면 7일 뒤 방 정리가 실제로 쓴 방처럼 사용 통계에 남긴다. 먼저 방 주소 끝의 코드(`/rooms/` 뒤의 10글자)로 방 번호를 찾는다. `ABCDE12345` 자리에 코드를 넣는다. 읽기만 한다.
+
+```bash
+docker compose -f compose.prod.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --table "$MYSQL_DATABASE"' <<'SQL'
+SELECT id, status, created_at, (SELECT COUNT(*) FROM participant p WHERE p.room_id = r.id) AS people
+FROM room r WHERE code = 'ABCDE12345';
+SQL
+```
+
+만든 시각(UTC)과 인원을 보고 확인에 쓴 방이 맞으면, 그 번호를 `@id`에 넣어 지운다. 방이 여러 개면 번호마다 한 번씩 돌린다.
+
+```bash
+docker compose -f compose.prod.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --table "$MYSQL_DATABASE"' <<'SQL'
+SET @id = 0;
+START TRANSACTION;
+SELECT id, status, created_at FROM room WHERE id = @id FOR UPDATE;
+UPDATE room SET result_menu_id = NULL WHERE id = @id;
+UPDATE menu SET merged_into_id = NULL WHERE room_id = @id;
+DELETE FROM vote WHERE ballot_id IN (SELECT id FROM ballot WHERE room_id = @id);
+DELETE FROM ballot WHERE room_id = @id;
+DELETE FROM merge_group_member WHERE merge_group_id IN (SELECT id FROM merge_group WHERE room_id = @id);
+DELETE FROM merge_group WHERE room_id = @id;
+DELETE FROM pick_turn WHERE room_id = @id;
+DELETE FROM menu WHERE room_id = @id;
+DELETE FROM participant WHERE room_id = @id;
+DELETE FROM room WHERE id = @id;
+SELECT ROW_COUNT() AS rooms_deleted;
+COMMIT;
+SQL
+```
+
+- 앱의 방 정리, [부하 테스트 방 지우기](load-test.md#테스트로-생긴-방-지우기)와 같은 순서로 한 트랜잭션 안에서 지운다. 사용 통계에 요약은 남기지 않는다.
+- 코드는 대소문자를 구분한다. 그래서 코드는 변수에 담지 않고 조회에 글자 그대로 쓴다. 변수(`SET @code = ...`)에 담아 비교하면, 컨테이너 안의 mysql이 접속할 때 쓰는 정렬(`latin1_swedish_ci`, 대소문자를 구분하지 않음)로 비교돼서 대소문자만 다른 코드도 찾는다(내 PC에서 확인, [86번](decisions.md#86-사용-통계-방을-지우기-전에-숫자-요약만-남기기)의 배운 것).
+- `@id`를 0 그대로 두거나 없는 번호를 넣으면 아무것도 지우지 않는다(`rooms_deleted`가 0).
+- 방이나 방의 행(참여자, 메뉴 등)을 가리키는 테이블이 새로 생기면 이 SQL도 고친다. 고치지 않으면 지우는 도중 외래 키 오류가 난다. 그러면 mysql이 거기서 멈추고, 트랜잭션이 끝나지 않은 채 접속이 끊겨서 그때까지 지운 것이 모두 되돌려진다.
 
 ## 문제가 생기면
 
