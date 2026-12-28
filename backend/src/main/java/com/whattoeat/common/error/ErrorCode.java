@@ -27,7 +27,8 @@ public enum ErrorCode {
 	RESULT_NOT_READY(HttpStatus.CONFLICT, "아직 메뉴가 정해지지 않았습니다. 결과는 메뉴가 정해진 뒤에 볼 수 있습니다."),
 	NOT_A_CANDIDATE(HttpStatus.BAD_REQUEST, "이번 투표의 후보가 아닌 메뉴입니다. 재투표는 동점이었던 메뉴에만 할 수 있습니다."),
 	NOT_RANDOM_PICK_PHASE(HttpStatus.CONFLICT, "지금은 메뉴를 정하는 단계가 아닙니다."),
-	NOT_PICKER(HttpStatus.FORBIDDEN, "랜덤으로 뽑힌 사람만 메뉴를 정할 수 있습니다.");
+	NOT_PICKER(HttpStatus.FORBIDDEN, "랜덤으로 뽑힌 사람만 메뉴를 정할 수 있습니다."),
+	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많습니다. 잠시 뒤에 다시 시도해 주세요.");
 
 	private final HttpStatus status;
 	private final String message;
