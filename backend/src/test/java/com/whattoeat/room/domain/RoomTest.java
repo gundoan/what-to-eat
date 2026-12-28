@@ -298,6 +298,63 @@ class RoomTest {
 
 	}
 
+	@Nested
+	@DisplayName("시작한 시각과 결정된 시각(사용 통계)")
+	class StartedAndFinishedAt {
+
+		@Test
+		@DisplayName("시작한 시각은 단계가 바뀌어도 그대로이고, 결정된 시각은 메뉴가 정해질 때 남는다")
+		void keepsStartAndRecordsDecision() {
+			Room room = Room.create("abcdefghij", PhaseDurations.defaults(), START.minusSeconds(10));
+
+			assertThat(room.getStartedAt()).as("대기 중").isNull();
+			assertThat(room.getFinishedAt()).as("대기 중").isNull();
+
+			room.startProposal(START);
+			room.finishProposal(menus(room, 2), START.plusSeconds(60));
+			room.finishMerging(menus(room, 2), START.plusSeconds(120));
+
+			assertThat(room.getStatus()).isEqualTo(RoomStatus.VOTING);
+			assertThat(room.getStartedAt()).as("제안을 시작한 시각 그대로").isEqualTo(START);
+			assertThat(room.getFinishedAt()).as("아직 결정 전").isNull();
+
+			List<Menu> menus = menus(room, 2);
+			room.finishVoting(VoteTally.count(menus, List.of(ballot(room, participant(room, 1), menus.get(0), 1))),
+					START.plusSeconds(180));
+
+			assertThat(room.getStatus()).isEqualTo(RoomStatus.FINISHED);
+			assertThat(room.getStartedAt()).isEqualTo(START);
+			assertThat(room.getFinishedAt()).isEqualTo(START.plusSeconds(180));
+		}
+
+		@Test
+		@DisplayName("랜덤 선택에서 다시 뽑아도 결정된 시각은 남지 않고, 뽑힌 사람이 정한 시각이 결정된 시각이다")
+		void recordsPickedDecision() {
+			Room room = randomPickRoom(PhaseDurations.defaults());
+
+			room.restartPickTimer(START.plusSeconds(100));
+
+			assertThat(room.getFinishedAt()).isNull();
+
+			room.decideByPick(new MenuName("국밥"), START.plusSeconds(150));
+
+			assertThat(room.getStartedAt()).isEqualTo(START);
+			assertThat(room.getFinishedAt()).isEqualTo(START.plusSeconds(150));
+		}
+
+		@Test
+		@DisplayName("메뉴가 하나뿐이라 제안이 끝나자마자 결정돼도 결정된 시각이 남는다")
+		void recordsDecisionWithoutVoting() {
+			Room room = proposingRoom(PhaseDurations.defaults());
+
+			room.finishProposal(menus(room, 1), START.plusSeconds(30));
+
+			assertThat(room.getStatus()).isEqualTo(RoomStatus.FINISHED);
+			assertThat(room.getFinishedAt()).isEqualTo(START.plusSeconds(30));
+		}
+
+	}
+
 	@Test
 	@DisplayName("단계 순서를 건너뛸 수 없다")
 	void cannotSkipPhases() {
