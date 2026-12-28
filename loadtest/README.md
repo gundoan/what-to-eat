@@ -239,10 +239,11 @@ dc down
 한 곳에서 요청을 퍼붓는 동안 다른 방들이 얼마나 느려지는지, 요청 수 제한을 켜고 끄며 비교한다. 정상 방들은 방마다 다른 곳(IP)에서 들어오는 것처럼 보내고(`--fake-ips`), 그동안 IP 하나에서 요청을 퍼붓는다(`--flood-workers`). 결과는 [docs/load-test.md](../docs/load-test.md#요청-수-제한을-켜고-끈-결과-로컬)에 있다. 레포 루트에서 실행하고, jar는 위에서처럼 먼저 만들어 둔다. 실험 파일은 모두 깃에 올리지 않는 `loadtest/results/` 아래에 둔다.
 
 ```bash
-# 1) 실험용 Caddy 설정. deploy/Caddyfile에 맨 위의 servers 설정만 더한다.
+# 1) 실험용 Caddy 설정. 84번 때의 deploy/Caddyfile(본문 받아 두기 없음)에 맨 위의 servers 설정만 더한다.
 #    사설 IP(이 PC의 Docker)에서 온 요청이 X-Forwarded-For에 적어 보낸 IP를 믿고 앱에 넘긴다.
 #    그래서 PC 한 대에서 보내도 앱은 방마다 다른 곳에서 온 요청으로 센다.
 #    실제 서버에는 쓰지 않는다. 쓰면 아무나 IP를 꾸며 요청 수 제한을 피할 수 있다.
+#    지금 운영 설정과 같게 재려면 reverse_proxy 줄을 "reverse_proxy app:8080 { request_buffers 4KiB }"로 바꾼다(결정 85번).
 mkdir -p loadtest/results/ratelimit-exp
 cat > loadtest/results/ratelimit-exp/Caddyfile <<'EOF'
 {
