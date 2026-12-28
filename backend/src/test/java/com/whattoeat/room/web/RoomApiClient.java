@@ -140,7 +140,7 @@ final class RoomApiClient {
 	/**
 	 * 각자 메뉴를 하나씩 내서 합치기 단계가 된 방을 만든다. menus[i]를 낸 사람이 person(i)이고, 첫 번째가 방장이다.
 	 *
-	 * @param createBody 방 만들기 요청 본문(단계 시간). null이면 모두 1분
+	 * @param createBody 방 만들기 요청 본문(단계 시간). null이면 기본 시간(제안·메뉴 정리·투표 5분, 랜덤 선택 1분)
 	 */
 	MergingRoom mergingRoom(String createBody, String... menus) throws Exception {
 		TestRoom room = createRoom(createBody);
