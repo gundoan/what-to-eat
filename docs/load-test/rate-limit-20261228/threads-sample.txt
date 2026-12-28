@@ -1,0 +1,19 @@
+# 퍼붓는 동안 20초 간격으로 세 번 본 것. 시각은 UTC다. 결정 84번, docs/load-test.md의 '요청 수 제한을 켜고 끈 결과'
+# - MySQL: information_schema.innodb_trx를 상태별로 센 것. LOCK WAIT는 잠금을 기다리는 트랜잭션이다
+# - 요청 스레드: 앱의 스레드 덤프(jcmd Thread.print)에서 요청 스레드(http-nio-8080-exec-*) 10개가 하던 일
+# - 한 줄의 두 값은 MySQL을 먼저 보고 몇 초 뒤에 스레드 덤프를 떠서, 같은 순간의 값은 아니다
+
+on-flood-2 (제한 켬, 퍼붓기 있음)
+  00:55:53  MySQL: RUNNING 1  /  요청 스레드: 거절한 요청의 본문 마저 읽기 9, MySQL 기다림 1
+  00:56:16  MySQL: 진행 중인 트랜잭션 없음  /  요청 스레드: 도는 중 5, 거절한 요청의 본문 마저 읽기 4, 그 밖 1
+  00:56:39  MySQL: 진행 중인 트랜잭션 없음  /  요청 스레드: 거절한 요청의 본문 마저 읽기 8, MySQL 기다림 2
+
+off-flood-2 (제한 끔, 퍼붓기 있음)
+  00:59:13  MySQL: LOCK WAIT 9, RUNNING 1  /  요청 스레드: MySQL 기다림 10
+  00:59:36  MySQL: LOCK WAIT 9, RUNNING 1  /  요청 스레드: MySQL 기다림 10
+  00:59:59  MySQL: LOCK WAIT 8, RUNNING 2  /  요청 스레드: MySQL 기다림 9, 도는 중 1
+
+on-flood-buffer-1 (제한 켬, 퍼붓기 있음, Caddy가 본문을 받아 둠)
+  01:06:09  MySQL: LOCK WAIT 3, RUNNING 3  /  요청 스레드: 쉬는 중 10
+  01:06:36  MySQL: 진행 중인 트랜잭션 없음  /  요청 스레드: 쉬는 중 9, 도는 중 1
+  01:06:58  MySQL: 진행 중인 트랜잭션 없음  /  요청 스레드: 쉬는 중 10

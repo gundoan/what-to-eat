@@ -17,7 +17,7 @@ import java.util.stream.Stream;
  * 테스트에서 SSE 연결을 열어두고 줄 단위로 읽는 도구.
  * SSE는 "event:이름" 줄과 "data:내용" 줄이 오고 빈 줄로 이벤트가 끝난다. 이름으로 골라 읽으므로 하트비트("ping")는 건너뛴다.
  */
-final class SseTestConnection implements AutoCloseable {
+public final class SseTestConnection implements AutoCloseable {
 
 	private final Stream<String> lines;
 
@@ -41,11 +41,20 @@ final class SseTestConnection implements AutoCloseable {
 	}
 
 	static SseTestConnection open(HttpClient http, URI uri, String cookie) throws Exception {
-		HttpResponse<Stream<String>> response = http.send(HttpRequest.newBuilder(uri)
-			.header("Accept", "text/event-stream")
-			.header("Cookie", cookie)
-			.GET()
-			.build(), HttpResponse.BodyHandlers.ofLines());
+		return open(http, HttpRequest.newBuilder(uri).header("Cookie", cookie));
+	}
+
+	/**
+	 * 앞단(Caddy)이 손님 IP를 X-Forwarded-For에 적어 보내는 것처럼 연다. 테스트는 서버에 127.0.0.1에서 직접 보내므로,
+	 * 서버는 이 테스트를 앞단으로 믿고 헤더에 적은 IP를 손님 IP로 쓴다.
+	 */
+	public static SseTestConnection open(HttpClient http, URI uri, String cookie, String forwardedFor) throws Exception {
+		return open(http, HttpRequest.newBuilder(uri).header("Cookie", cookie).header("X-Forwarded-For", forwardedFor));
+	}
+
+	private static SseTestConnection open(HttpClient http, HttpRequest.Builder request) throws Exception {
+		HttpResponse<Stream<String>> response = http.send(request.header("Accept", "text/event-stream").GET().build(),
+				HttpResponse.BodyHandlers.ofLines());
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
 				type -> assertThat(type).startsWith("text/event-stream"));
@@ -53,7 +62,7 @@ final class SseTestConnection implements AutoCloseable {
 	}
 
 	/** 원하는 이름의 이벤트가 올 때까지 기다렸다가 data 부분을 돌려준다. */
-	String nextEventData(String eventName, Duration timeout) throws InterruptedException {
+	public String nextEventData(String eventName, Duration timeout) throws InterruptedException {
 		return pollEventData(eventName, timeout).orElseThrow(
 				() -> new AssertionError("'" + eventName + "' 이벤트를 " + timeout.toSeconds() + "초 안에 받지 못했다"));
 	}

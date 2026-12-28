@@ -25,10 +25,13 @@ import java.util.Map;
  * @param insecure 서버 인증서를 검사하지 않는다. 로컬 리허설(Caddy가 스스로 만든 localhost 인증서)에서만 쓴다
  * @param stopUpdateP95 ramp에서 화면 갱신 p95가 이보다 길어지면 방을 더 늘리지 않고 멈춘다
  * @param outDir 결과 CSV를 남길 폴더
+ * @param fakeIps 방마다 다른 곳(IP)에서 보내는 것처럼 X-Forwarded-For를 붙인다. 앞단(Caddy)이 이 헤더를 믿게 바꾼 실험에서만 효과가 있다.
+ * 실제 서버의 Caddy는 손님이 보낸 이 헤더를 무시한다(loadtest/README.md의 "요청 수 제한 실험")
+ * @param floodWorkers ramp를 도는 동안 한 곳(IP 하나)에서 요청을 쉬지 않고 퍼붓는 스레드 수. 0이면 퍼붓지 않는다
  */
 record Options(Scenario scenario, URI target, int roomSize, List<Integer> steps, Duration stepDuration,
 		Duration warmup, Duration hold, Duration thinkMin, Duration thinkMax, int clients, boolean insecure,
-		Duration stopUpdateP95, Path outDir) {
+		Duration stopUpdateP95, Path outDir, boolean fakeIps, int floodWorkers) {
 
 	enum Scenario {
 
@@ -46,10 +49,15 @@ record Options(Scenario scenario, URI target, int roomSize, List<Integer> steps,
 	static Options parse(String[] args) {
 		Map<String, String> values = new HashMap<>();
 		boolean insecure = false;
+		boolean fakeIps = false;
 		for (int i = 0; i < args.length; i++) {
 			String arg = args[i];
 			if (arg.equals("--insecure")) {
 				insecure = true;
+				continue;
+			}
+			if (arg.equals("--fake-ips")) {
+				fakeIps = true;
 				continue;
 			}
 			if (!arg.startsWith("--") || i + 1 >= args.length) {
@@ -85,13 +93,17 @@ record Options(Scenario scenario, URI target, int roomSize, List<Integer> steps,
 			}
 		}
 		String[] think = remove(values, "think-ms", "1000-5000").split("-");
+		int floodWorkers = Integer.parseInt(remove(values, "flood-workers", "0"));
+		if (floodWorkers < 0 || (floodWorkers > 0 && scenario != Scenario.RAMP)) {
+			throw new IllegalArgumentException("퍼붓기(--flood-workers)는 ramp에서만, 0 이상으로 쓴다: " + floodWorkers);
+		}
 
 		Options options = new Options(scenario, URI.create(target), roomSize, steps,
 				seconds(remove(values, "step-seconds", "180")), seconds(remove(values, "warmup-seconds", "30")),
 				seconds(remove(values, "hold-seconds", "60")), Duration.ofMillis(Long.parseLong(think[0].strip())),
 				Duration.ofMillis(Long.parseLong(think[1].strip())), Integer.parseInt(remove(values, "clients", "8")),
 				insecure, Duration.ofMillis(Long.parseLong(remove(values, "stop-update-p95-ms", "10000"))),
-				Path.of(remove(values, "out", "results")));
+				Path.of(remove(values, "out", "results")), fakeIps, floodWorkers);
 		if (!values.isEmpty()) {
 			throw new IllegalArgumentException("모르는 옵션: " + values.keySet());
 		}

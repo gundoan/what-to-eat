@@ -2,6 +2,7 @@ package com.whattoeat.common.error;
 
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -23,15 +24,27 @@ public class GlobalExceptionHandler {
 		return toResponse(e.errorCode());
 	}
 
+	/** 요청이 너무 많을 때(429). 몇 초 뒤에 다시 하면 되는지 Retry-After 헤더로 알려 준다(HTTP 표준). */
+	@ExceptionHandler(RateLimitExceededException.class)
+	ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException e) {
+		return ResponseEntity.status(e.errorCode().status())
+			.header(HttpHeaders.RETRY_AFTER, String.valueOf(e.retryAfterSeconds()))
+			.body(problemOf(e.errorCode()));
+	}
+
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	ResponseEntity<ProblemDetail> handleUnreadable(HttpMessageNotReadableException e) {
 		return toResponse(ErrorCode.INVALID_REQUEST);
 	}
 
 	private ResponseEntity<ProblemDetail> toResponse(ErrorCode errorCode) {
+		return ResponseEntity.status(errorCode.status()).body(problemOf(errorCode));
+	}
+
+	private static ProblemDetail problemOf(ErrorCode errorCode) {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.status(), errorCode.message());
 		problem.setProperty("code", errorCode.name());
-		return ResponseEntity.status(errorCode.status()).body(problem);
+		return problem;
 	}
 
 }

@@ -15,6 +15,7 @@ import com.whattoeat.loadtest.Metrics.Snapshot;
  * <li>방마다 가상 스레드 하나가 판을 쉬지 않고 이어서 한다(한 판이 끝나면 1~3초 쉬고 새 방을 만든다).</li>
  * <li>방을 늘린 직후에는 새 방들이 한꺼번에 만들어지고 들어오는 순간이라, 준비 시간(기본 30초)을 기다린 뒤 잰다.</li>
  * <li>화면 갱신이 너무 느려지거나(기본 p95 10초) 에러가 많아지면, 운영 서버를 더 괴롭히지 않도록 방을 더 늘리지 않고 멈춘다.</li>
+ * <li>--flood-workers를 주면 그동안 한 곳에서 요청을 퍼붓는다({@link Flooder}). 퍼붓는 요청은 따로 세서 단계마다 한 줄로 보여 준다.</li>
  * </ul>
  */
 final class RampScenario {
@@ -39,9 +40,10 @@ final class RampScenario {
 		this.report = report;
 	}
 
-	boolean run() throws InterruptedException {
+	boolean run() throws Exception {
 		List<Integer> steps = options.steps();
 		boolean allPassed = true;
+		Flooder flooder = options.floodWorkers() > 0 ? Flooder.start(options) : null;
 		try {
 			for (int i = 0; i < steps.size(); i++) {
 				int rooms = steps.get(i);
@@ -52,11 +54,17 @@ final class RampScenario {
 						options.stepDuration().toSeconds());
 				Thread.sleep(options.warmup());
 				api.metrics.snapshot();
+				if (flooder != null) {
+					flooder.reset();
+				}
 				Instant started = Instant.now();
 				Thread.sleep(options.stepDuration());
 				Snapshot snapshot = api.metrics.snapshot();
 				Instant ended = Instant.now();
 				allPassed &= report.gameStep(i + 1, steps.size(), rooms, started, ended, snapshot);
+				if (flooder != null) {
+					flooder.printStep();
+				}
 
 				String stopReason = stopReason(snapshot);
 				if (stopReason != null) {
@@ -67,6 +75,9 @@ final class RampScenario {
 			}
 		}
 		finally {
+			if (flooder != null) {
+				flooder.stop();
+			}
 			stopAll();
 		}
 		return allPassed;

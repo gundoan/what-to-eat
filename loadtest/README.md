@@ -55,8 +55,8 @@ jar 안에 라이브러리(Jackson)까지 들어 있어서, 부하를 보낼 컴
 운영 서버에 부하를 주기 전에, 배포용 구성을 내 PC에 띄워서 프로그램이 제대로 도는지 본다.
 
 ```bash
-# 레포 루트에서: 배포용 구성(앱, MySQL, Caddy)을 띄운다. https://localhost
-docker compose -f compose.prod.yaml up -d --build
+# 레포 루트에서: 배포용 구성(앱, MySQL, Caddy)을 요청 수 제한을 끄고 띄운다. https://localhost
+RATE_LIMIT_ENABLED=false docker compose -f compose.prod.yaml up -d --build
 
 cd loadtest
 java -Dstdout.encoding=UTF-8 -jar build/libs/loadtest.jar --target https://localhost --insecure
@@ -69,6 +69,7 @@ java -Dstdout.encoding=UTF-8 -jar build/libs/loadtest.jar --target https://local
 docker compose -f ../compose.prod.yaml down
 ```
 
+- `RATE_LIMIT_ENABLED=false`: 요청 수 제한([결정 84번](../docs/decisions.md#84-요청-수-제한))을 끈다. 이 프로그램은 가상 참여자 모두가 컴퓨터 한 대(IP 하나)에서 보내서, 켜 두면 한 번에 120개를 쓴 뒤로는 1초에 10개만 받고 나머지는 429로 거절된다. 아래 실험들도 같다. 결정 80, 82, 83번 실험은 제한을 만들기 전에 해서 명령에 이 값이 없다. 다시 할 때는 붙인다.
 - `--insecure`: Caddy가 localhost용으로 스스로 만든 인증서는 자바가 믿지 않아서 검사를 끈다. 리허설에서만 쓴다.
 - `-Dstdout.encoding=UTF-8`: 윈도우 터미널에서 한글이 깨지지 않게 한다.
 - 내 PC에서는 서버와 이 프로그램이 같은 컴퓨터에서 돌아서, "부하 보내는 쪽 CPU"에 서버 몫도 섞인다.
@@ -233,6 +234,65 @@ dc down
 - 앱을 하나 더 늘려 보려면, `Caddyfile.hash`의 앱 목록에 `what-to-eat-prod-app-3:8080`을 더한 설정을 미리 읽혀 두고 `dc up -d --scale app=3 --no-recreate`로 늘린다. 꺼져 있는 동안은 상태 확인에서 빠져 있다가, 켜지면 그 앱의 몫인 방들이 옮겨 간다.
 - 브라우저 실험(지금 접속 중, 시간 초과, 앱 끄고 켜기, 앱 늘리기)은 headless Chrome으로 창마다 쿠키를 따로 둔 측정 스크립트로 했다. 실험용이라 커밋하지 않았다. 손으로 해 보려면 쿠키가 따로인 창(일반 창, 시크릿 창, 다른 브라우저)으로 같은 방에 들어가고, 개발자 도구의 네트워크 탭에서 `events` 요청의 응답 헤더 `X-Upstream`으로 어느 앱에 연결됐는지 본다.
 
+### 요청 수 제한 실험 (결정 84번에서 쓴 방법)
+
+한 곳에서 요청을 퍼붓는 동안 다른 방들이 얼마나 느려지는지, 요청 수 제한을 켜고 끄며 비교한다. 정상 방들은 방마다 다른 곳(IP)에서 들어오는 것처럼 보내고(`--fake-ips`), 그동안 IP 하나에서 요청을 퍼붓는다(`--flood-workers`). 결과는 [docs/load-test.md](../docs/load-test.md#요청-수-제한을-켜고-끈-결과-로컬)에 있다. 레포 루트에서 실행하고, jar는 위에서처럼 먼저 만들어 둔다. 실험 파일은 모두 깃에 올리지 않는 `loadtest/results/` 아래에 둔다.
+
+```bash
+# 1) 실험용 Caddy 설정. deploy/Caddyfile에 맨 위의 servers 설정만 더한다.
+#    사설 IP(이 PC의 Docker)에서 온 요청이 X-Forwarded-For에 적어 보낸 IP를 믿고 앱에 넘긴다.
+#    그래서 PC 한 대에서 보내도 앱은 방마다 다른 곳에서 온 요청으로 센다.
+#    실제 서버에는 쓰지 않는다. 쓰면 아무나 IP를 꾸며 요청 수 제한을 피할 수 있다.
+mkdir -p loadtest/results/ratelimit-exp
+cat > loadtest/results/ratelimit-exp/Caddyfile <<'EOF'
+{
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS} {
+	@compressible not path /api/rooms/*/events
+	encode @compressible zstd gzip
+
+	reverse_proxy app:8080
+}
+EOF
+
+# 2) Caddy가 이 설정을 읽게 하고, 앱을 CPU 2개로 묶는다(운영 서버의 CPU가 2개라서). 이 파일도 커밋하지 않는다.
+cat > loadtest/results/ratelimit-exp/compose.override.yaml <<'EOF'
+services:
+  app:
+    cpus: 2
+  caddy:
+    volumes:
+      - ./loadtest/results/ratelimit-exp/Caddyfile:/etc/caddy/Caddyfile:ro
+EOF
+dc() { docker compose -f compose.prod.yaml -f loadtest/results/ratelimit-exp/compose.override.yaml "$@"; }
+dc up -d --build
+
+# 3) 꾸민 IP가 앱까지 가는지 본다. IP 하나로 150번을 한꺼번에 보내면(-Z: curl 하나가 동시에 보낸다)
+#    120번 남짓 받아 준 뒤 429가 나오고, 다른 IP는 그래도 받아 준다(404는 없는 방이라서 나오는 정상 응답이다).
+#    요청마다 curl을 따로 띄우면 윈도우에서는 느려서, 그사이 토큰이 다시 차 429가 나오지 않을 수 있다.
+curl -sk -Z --parallel-max 50 -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-For: 198.18.0.1' \
+  'https://localhost/api/rooms/ZZZZZZZZZZ?n=[1-150]' | sort | uniq -c
+curl -sk -o /dev/null -w '%{http_code}\n' -H 'X-Forwarded-For: 198.18.0.2' https://localhost/api/rooms/ZZZZZZZZZZ
+
+# 4) 설정마다 앱만 새로 띄우고 램프를 돌린다. 제한은 셸의 RATE_LIMIT_ENABLED로 켜고 끈다(true/false).
+#    퍼붓기 없이 재려면 --flood-workers를 뺀다. 결과 폴더 이름만 설정마다 바꾼다.
+RATE_LIMIT_ENABLED=false dc up -d --no-deps --force-recreate app
+java -Dstdout.encoding=UTF-8 -jar loadtest/build/libs/loadtest.jar --target https://localhost --insecure \
+  --scenario ramp --steps 5 --room-size 10 --fake-ips --warmup-seconds 30 --step-seconds 120 \
+  --flood-workers 20 --out loadtest/results/ratelimit-exp/off-flood-1
+
+# 5) 끝나면 내린다. 데이터(볼륨)는 남는다.
+dc down
+```
+
+- 컨테이너 자원은 위의 "요청 스레드 수 비교하기"의 3)처럼 5초마다 적는다.
+- 퍼붓는 동안 앱의 요청 스레드가 무엇을 기다리는지는 위의 "메모리 나눠 보기"의 `jcmd Thread.print`로 보고, DB에서 잠금을 기다리는 트랜잭션 수는 `docker exec what-to-eat-prod-mysql-1 sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "SELECT trx_state, COUNT(*) FROM information_schema.innodb_trx GROUP BY trx_state"'`로 본다. 비밀번호는 컨테이너 안의 환경 변수로만 쓰고 화면에 띄우지 않는다.
+- 부하 프로그램과 서버가 같은 PC에서 돈다. 퍼붓는 동안에는 "부하 보내는 쪽 CPU"가 크게 오르는데, 이 값에는 서버 몫도 섞여 있다.
+
 ## 옵션
 
 | 옵션 | 뜻 | 기본값 |
@@ -249,6 +309,8 @@ dc down
 | `--stop-update-p95-ms` | ramp: p95가 이보다 길어지면 멈춘다 | 10000 |
 | `--out` | 결과 CSV를 남길 폴더 | `results` |
 | `--insecure` | 서버 인증서를 검사하지 않는다 (리허설용) | |
+| `--fake-ips` | 방마다 다른 곳(IP)에서 보내는 것처럼 `X-Forwarded-For`를 붙인다. 같은 방의 요청은 늘 같은 IP로 보낸다. 앞단(Caddy)이 이 헤더를 믿게 바꾼 실험에서만 효과가 있다(아래 "요청 수 제한 실험") | |
+| `--flood-workers` | ramp: 도는 동안 한 곳(IP 하나)에서 요청을 쉬지 않고 퍼붓는 스레드 수. 퍼붓는 요청은 따로 세서 단계마다 한 줄로 보여 준다 | 0 (퍼붓지 않음) |
 
 끝날 때 종료 코드로 결과를 알린다: 통과 기준을 모두 지켰으면 0, 기준을 넘은 단계가 있으면 1, 옵션이 잘못됐으면 2.
 
@@ -293,6 +355,9 @@ python draw_charts.py ../docs/load-test/ramp-20261221-065914.csv \
 ## 운영 서버에 부하를 줄 때 지킬 것
 
 - **부하는 다른 컴퓨터에서 보낸다.** 서버 안에서 보내면 부하 보내는 일이 서버 CPU를 나눠 써서 결과가 틀어지고, 내 PC에서 보내면 한국과 시드니 사이의 왕복 시간이 섞인다. 그래서 같은 지역(시드니)에 임시 EC2를 띄워서 보내고, 끝나면 지운다.
+- **요청 수 제한을 끄고 하고, 끝나면 바로 다시 켠다.** 부하 보내는 컴퓨터 한 대는 IP 하나라서, 켜 두면 1초에 10개만 받고 나머지는 429로 거절된다([결정 84번](../docs/decisions.md#84-요청-수-제한)).
+  - 끄기: 서버의 `.env`에 `RATE_LIMIT_ENABLED=false`를 적고, 앱만 다시 띄운다(`docker compose -f compose.prod.yaml up -d app`). 앱이 다시 뜨는 동안 잠깐 끊긴다.
+  - 켜기: 그 줄을 지우고 같은 명령으로 다시 띄운다. 꺼 둔 동안은 실제 사용자도 제한 없이 쓸 수 있다.
 - 부하 보내는 컴퓨터는 열 수 있는 파일 수를 늘린다(`ulimit -n 65536`). 연결 하나가 파일 하나를 쓴다.
 - t4g는 버스트 인스턴스다. CPU 크레딧이 남아 있는 동안만 기준보다 높은 성능을 낸다. 테스트 전후에 크레딧(CPUCreditBalance)을 보고, 결과가 크레딧이 있을 때의 값이라는 것을 같이 적는다.
 - 사용자가 적은 시간에 하고, 시작과 끝 시각(UTC)을 적어 둔다.

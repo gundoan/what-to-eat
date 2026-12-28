@@ -13,6 +13,7 @@ import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
@@ -34,6 +35,8 @@ import tools.jackson.databind.json.JsonMapper;
  * 실제로는 사람마다 자기 휴대폰에서 따로 연결하므로, 참여자마다 연결을 따로 쓰는 HTTP/1.1이 실제에 더 가깝다.</li>
  * <li>API 응답은 브라우저처럼 압축(gzip)해서 받는다. Caddy는 API 응답을 압축하고 SSE는 압축하지 않으므로(deploy/Caddyfile),
  * 압축하는 데 드는 서버 CPU까지 실제와 같게 잰다.</li>
+ * <li>--fake-ips이면 방마다 다른 곳(IP)에서 보내는 것처럼 X-Forwarded-For를 붙인다. 서버는 IP마다 요청 수를 세므로(결정 84번),
+ * 부하를 보내는 컴퓨터 한 대가 여러 사무실처럼 보이게 하려는 것이다.</li>
  * </ul>
  */
 final class Api implements AutoCloseable {
@@ -49,6 +52,8 @@ final class Api implements AutoCloseable {
 
 	private final URI target;
 
+	private final boolean fakeIps;
+
 	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
 	private final HttpClient[] clients;
@@ -58,6 +63,7 @@ final class Api implements AutoCloseable {
 	Api(Options options, Metrics metrics) throws Exception {
 		this.metrics = metrics;
 		this.target = options.target();
+		this.fakeIps = options.fakeIps();
 		SSLContext ssl = options.insecure() ? trustEverything() : SSLContext.getDefault();
 		this.clients = new HttpClient[options.clients()];
 		for (int i = 0; i < clients.length; i++) {
@@ -113,6 +119,9 @@ final class Api implements AutoCloseable {
 		if (cookie != null) {
 			request.header("Cookie", cookie);
 		}
+		if (fakeIps) {
+			request.header("X-Forwarded-For", fakeIpFor(path));
+		}
 		if (body == null) {
 			request.method(method, HttpRequest.BodyPublishers.noBody());
 		}
@@ -148,13 +157,33 @@ final class Api implements AutoCloseable {
 
 	/** SSE 연결을 연다. 응답 머리(헤더)가 올 때까지 기다리고, 본문은 줄 단위로 흘려 받는다. */
 	HttpResponse<Stream<String>> openStream(String path, String cookie) throws IOException, InterruptedException {
-		HttpRequest request = HttpRequest.newBuilder(target.resolve(path))
+		HttpRequest.Builder request = HttpRequest.newBuilder(target.resolve(path))
 			.timeout(REQUEST_TIMEOUT)
 			.header("Accept", "text/event-stream")
-			.header("Cookie", cookie)
-			.GET()
-			.build();
-		return client().send(request, HttpResponse.BodyHandlers.ofLines());
+			.header("Cookie", cookie);
+		if (fakeIps) {
+			request.header("X-Forwarded-For", fakeIpFor(path));
+		}
+		return client().send(request.GET().build(), HttpResponse.BodyHandlers.ofLines());
+	}
+
+	/**
+	 * --fake-ips일 때 X-Forwarded-For에 적는 IP. 같은 방의 요청은 늘 같은 IP로 보낸다(한 사무실에서 IP 하나를 같이 쓰는 것처럼).
+	 * 방 코드가 없는 요청(방 만들기)은 매번 아무 IP나 고른다. 주소는 성능 시험용으로 따로 정해 둔 198.18.0.0/15에서 고른다(RFC 2544).
+	 * 실제로 누가 쓰는 주소가 아니고, 서버가 믿는 사설 주소(Docker 네트워크 등)도 아니어서 손님 IP로 센다.
+	 */
+	static String fakeIpFor(String path) {
+		String prefix = "/api/rooms/";
+		int seed;
+		if (path.startsWith(prefix) && path.length() > prefix.length()) {
+			int end = path.indexOf('/', prefix.length());
+			seed = (end < 0 ? path.substring(prefix.length()) : path.substring(prefix.length(), end)).hashCode();
+		}
+		else {
+			seed = ThreadLocalRandom.current().nextInt();
+		}
+		int host = seed & 0x1FFFF; // 17비트: 198.18.0.0 ~ 198.19.255.255
+		return "198." + (18 + (host >> 16)) + "." + ((host >> 8) & 0xFF) + "." + (host & 0xFF);
 	}
 
 	/** 압축(gzip)해서 온 응답이면 풀어서 글자로 바꾼다. 작은 응답(에러 등)은 압축하지 않고 온다. */

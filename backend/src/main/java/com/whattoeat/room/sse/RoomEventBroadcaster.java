@@ -143,9 +143,10 @@ public class RoomEventBroadcaster implements SmartLifecycle {
 	 * 새 연결을 등록하고, 연결되자마자 현재 화면 정보를 한 번 보낸다. 서버가 꺼지는 중이면 받자마자 닫는다.
 	 *
 	 * @param participantId 연결을 연 참여자. 쿠키로 확인한 값이라 다른 사람 행세를 할 수 없다
+	 * @param clientIp 연결을 연 곳의 IP. 이 IP에서 이미 한도만큼 연결이 열려 있으면 등록하지 않고 거절한다(429)
 	 */
-	public SseEmitter subscribe(String roomCode, long participantId) {
-		Subscriber subscriber = new Subscriber(participantId, new SseEmitter(CONNECTION_TIMEOUT_MILLIS));
+	public SseEmitter subscribe(String roomCode, long participantId, String clientIp) {
+		Subscriber subscriber = new Subscriber(participantId, clientIp, new SseEmitter(CONNECTION_TIMEOUT_MILLIS));
 		SseEmitter emitter = subscriber.emitter();
 		RoomChannel channel;
 		synchronized (lifecycleLock) {
@@ -161,17 +162,26 @@ public class RoomEventBroadcaster implements SmartLifecycle {
 		emitter.onTimeout(emitter::complete);
 		emitter.onError(error -> channels.remove(roomCode, subscriber));
 
-		synchronized (channel) {
-			if (channel.connectedCountChanged()) {
-				// 새 사람이 방 화면을 열어서 "지금 접속 중"이 늘었다. 모두에게 보낸다(새 연결도 이걸로 현재 화면을 받는다).
-				sendToAll(roomCode, channel);
+		try {
+			synchronized (channel) {
+				if (channel.connectedCountChanged()) {
+					// 새 사람이 방 화면을 열어서 "지금 접속 중"이 늘었다. 모두에게 보낸다(새 연결도 이걸로 현재 화면을 받는다).
+					sendToAll(roomCode, channel);
+				}
+				else {
+					// 이미 접속 중인 사람이 탭을 하나 더 열었거나 다시 연결했다. 인원은 그대로라 새 연결에만 보낸다.
+					roomStateReader.read(roomCode)
+						.flatMap(views -> views.viewOf(participantId))
+						.ifPresent(view -> send(roomCode, subscriber, view));
+				}
 			}
-			else {
-				// 이미 접속 중인 사람이 탭을 하나 더 열었거나 다시 연결했다. 인원은 그대로라 새 연결에만 보낸다.
-				roomStateReader.read(roomCode)
-					.flatMap(views -> views.viewOf(participantId))
-					.ifPresent(view -> send(roomCode, subscriber, view));
-			}
+		}
+		catch (RuntimeException e) {
+			// 처음 화면 정보를 읽지 못하면(DB 연결을 못 받는 등) 이 요청은 에러로 끝나고 연결은 시작되지 않는다.
+			// 그래서 연결이 끝났다는 알림(onCompletion)도 오지 않는다. 목록에 남겨 두면 "지금 접속 중"과 IP별 연결 수에 계속 들어가서,
+			// 그런 일이 쌓이면 그 IP는 서버를 다시 켤 때까지 방 화면을 열 수 없다. 그래서 여기서 직접 뺀다.
+			channels.remove(roomCode, subscriber);
+			throw e;
 		}
 		return emitter;
 	}

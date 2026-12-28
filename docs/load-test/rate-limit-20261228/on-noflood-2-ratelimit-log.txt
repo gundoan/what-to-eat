@@ -1,0 +1,1 @@
+2026-12-28T10:02:31.400+09:00  WARN 1 --- [what-to-eat] [   scheduling-2] c.w.common.ratelimit.RateLimiter         : 요청 수 제한: 지난 1분 동안 1곳에서 온 요청을 거절했다 (요청 20건)
