@@ -4,6 +4,7 @@ import java.net.URI;
 
 import com.whattoeat.common.error.BusinessException;
 import com.whattoeat.common.error.ErrorCode;
+import com.whattoeat.common.ratelimit.RoomCreationLimit;
 import com.whattoeat.room.application.RoomPhaseService;
 import com.whattoeat.room.application.RoomResults.CreatedRoom;
 import com.whattoeat.room.application.ResultView;
@@ -46,7 +47,11 @@ public class RoomController {
 		this.participantCookie = participantCookie;
 	}
 
-	/** 방 만들기. 본문을 아예 보내지 않으면 모든 단계가 기본값이다(제안, 합치기, 투표 5분, 랜덤 선택 1분). */
+	/**
+	 * 방 만들기. 본문을 아예 보내지 않으면 모든 단계가 기본값이다(제안, 합치기, 투표 5분, 랜덤 선택 1분).
+	 * 방은 DB에 7일 동안 남아서, 모든 요청에 거는 한도에 더해 방 만들기 한도를 하나 더 건다.
+	 */
+	@RoomCreationLimit
 	@PostMapping
 	public ResponseEntity<CreateRoomResponse> create(@RequestBody(required = false) CreateRoomRequest request) {
 		PhaseDurations durations = request == null ? PhaseDurations.defaults() : request.toPhaseDurations();
