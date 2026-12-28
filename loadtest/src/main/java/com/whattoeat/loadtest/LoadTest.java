@@ -30,6 +30,9 @@ public final class LoadTest {
 		System.out.printf("시나리오 %s · 방 인원 %d명 · 생각하는 시간 %d~%dms%n",
 				options.scenario().name().toLowerCase().replace('_', '-'), options.roomSize(),
 				options.thinkMin().toMillis(), options.thinkMax().toMillis());
+		if (options.fakeIps()) {
+			System.out.println("방마다 다른 IP인 것처럼 보낸다(--fake-ips). 앞단이 X-Forwarded-For를 믿게 바꾼 실험에서만 효과가 있다.");
+		}
 		boolean passed;
 		try (Api api = new Api(options, metrics)) {
 			passed = switch (options.scenario()) {
