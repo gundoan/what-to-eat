@@ -242,6 +242,7 @@ ls -l .env   # -rw------- 이면 된다
 - 나중에 DB에 직접 들어갈 일이 있으면 서버에서 `.env`를 보고 쓴다.
 - `SITE_ADDRESS`는 도메인을 정하기 전까지 비워 둔다(localhost로 뜬다).
 - `DB_HOST`, `DB_PORT`, `COOKIE_SECURE`는 배포에서 쓰지 않는다(`compose.prod.yaml`이 정한다).
+- `RATE_LIMIT_ENABLED`는 적지 않는다. 적지 않으면 요청 수 제한이 켜진다([84번](decisions.md#84-요청-수-제한)). 부하 테스트할 때만 `false`로 적고, 끝나면 지운다([loadtest/README.md](../loadtest/README.md#운영-서버에-부하를-줄-때-지킬-것)).
 
 **5) 도메인 전에 서버 안에서 띄워 보기**: 도메인 없이도 이미지가 서버에서 만들어지고 뜨는지 먼저 확인한다.
 
@@ -321,6 +322,7 @@ docker compose -f compose.prod.yaml ps              # 상태
 docker compose -f compose.prod.yaml logs -f app     # 앱 로그(Ctrl+C로 나가기)
 docker compose -f compose.prod.yaml logs app | grep "오래된 방"   # 매일 새벽 4시(한국 시간)의 방 정리 기록(지운 방 수)
 docker compose -f compose.prod.yaml logs app | grep "\[gc\]" | tail   # 최근 GC 기록(멈춘 시간이 줄 끝에 ms로 나온다)
+docker compose -f compose.prod.yaml logs app | grep "요청 수 제한"   # 1분마다 남는 거절 기록(몇 곳에서 몇 건. IP는 남기지 않는다)
 docker inspect -f '{{.Name}} 다시 켜진 횟수={{.RestartCount}}' $(docker compose -f compose.prod.yaml ps -q)
 sudo dmesg | grep -i "out of memory"                # 메모리 한도를 넘어 커널이 끈 기록
 docker compose -f compose.prod.yaml restart app     # 앱만 다시 켜기
@@ -338,6 +340,7 @@ docker system prune                                 # 안 쓰는 이미지와 �
 | 앱이 계속 다시 켜진다 | `logs app`. 앱과 Caddy는 스왑을 쓰지 못하게 해 두어서, 메모리 한도를 넘으면 커널이 끄고 다시 켜진다([80번](decisions.md#80-메모리-한도-다시-나누기-79번에서-찾은-502-고치기)). `sudo dmesg \| grep -i "out of memory"`, `docker stats`, `free -h`로 확인 |
 | 링크를 열면 빈 화면 | 브라우저 개발자 도구의 네트워크 탭에서 404가 난 파일 확인. 새로 배포한 직후라면 새로고침 |
 | 접속이 안 된다 | 서버가 켜져 있는지(AWS 콘솔), `docker compose ps`가 모두 running인지 |
+| "요청이 너무 많습니다"가 뜬다 | 요청 수 제한에 걸렸다(429). `logs app \| grep "요청 수 제한"`으로 몇 곳에서 몇 건을 거절했는지 본다. 한 회사처럼 많은 사람이 IP 하나를 같이 쓰는 곳에서 걸리면, `application.yml`의 `app.rate-limit` 한도를 올려 다시 배포한다([84번](decisions.md#84-요청-수-제한)) |
 | SSH 접속이 안 된다 | 5번의 "안 될 때" 표 |
 
 ## 처음 배포 기록
