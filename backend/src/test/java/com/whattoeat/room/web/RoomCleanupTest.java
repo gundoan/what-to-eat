@@ -1,6 +1,7 @@
 package com.whattoeat.room.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,10 +14,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import com.whattoeat.IntegrationTest;
 import com.whattoeat.room.application.RoomCleanupService;
+import com.whattoeat.room.domain.PhaseDurations;
 import com.whattoeat.room.domain.RoomRepository;
 import com.whattoeat.room.web.RoomApiClient.MergingRoom;
 import com.whattoeat.room.web.RoomApiClient.TestRoom;
@@ -25,11 +28,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * 오래된 방 정리(기능 8): 만든 지 7일이 지난 방은 끝났든 아니든, 방에 딸린 기록까지 모두 지운다.
+ * 지우기 전에 방마다 숫자 요약을 사용 통계(room_stat)에 남긴다(결정 86번).
  *
  * <p>
  * 사람들이 쓰는 것처럼 API로 방을 진행해서 모든 테이블에 행을 만든 뒤, 만든 시각만 SQL로 앞당겨서 지운다.
@@ -107,10 +112,12 @@ class RoomCleanupTest {
 	}
 
 	@Test
-	@DisplayName("만든 지 7일이 안 된 방은 남긴다")
+	@DisplayName("만든 지 7일이 안 된 방은 남긴다 (사용 통계에도 지운 방으로 남기지 않는다)")
 	void keepsRecentRooms() throws Exception {
 		TestRoom recent = api.createRoom(null);
 		TestRoom old = api.createRoom(null);
+		Long recentId = roomIds(List.of(recent.code())).getFirst();
+		Long oldId = roomIds(List.of(old.code())).getFirst();
 		makeOlder(List.of(recent.code()), 6);
 		makeOlder(List.of(old.code()), 8);
 
@@ -118,6 +125,114 @@ class RoomCleanupTest {
 
 		api.getRoom(recent.code(), recent.host()).andExpect(status().isOk());
 		api.getRoom(old.code(), old.host()).andExpect(status().isNotFound());
+		assertThat(archivedIds(List.of(recentId, oldId))).containsExactly(oldId);
+	}
+
+	@Test
+	@DisplayName("지우기 전에 방마다 숫자 요약을 사용 통계에 남겨서, 통계로 보는 값이 지우기 전과 똑같다")
+	void archivesStatsBeforeDeleting() throws Exception {
+		List<String> codes = List.of(finishedByRevoteAfterMerging(), finishedByPick(), pickingRoom(),
+				api.createRoom(null).code() /* 대기 중 */);
+		List<Long> roomIds = roomIds(codes);
+		makeOlder(codes, 8);
+		Map<Long, Map<String, Object>> before = statsOf(roomIds);
+		assertThat(before).as("아직 있는 방은 live_room_stat에서 센다").hasSize(codes.size());
+		assertThat(archivedIds(roomIds)).isEmpty();
+
+		cleanupService.deleteExpiredRooms(clock.instant());
+
+		assertThat(roomIds(codes)).as("방은 지웠다").isEmpty();
+		assertThat(archivedIds(roomIds)).as("지운 방은 room_stat에 한 줄씩 남는다")
+			.containsExactlyInAnyOrderElementsOf(roomIds);
+		assertThat(statsOf(roomIds)).as("통계(all_room_stat)로 보는 값은 칸마다 지우기 전과 같다").isEqualTo(before);
+	}
+
+	@Test
+	@DisplayName("사용 통계의 숫자 요약이 방에서 일어난 일과 맞다")
+	void statsSummarizeWhatHappened() throws Exception {
+		Long revote = roomIds(List.of(finishedByRevoteAfterMerging())).getFirst();
+		Long picked = roomIds(List.of(finishedByPick())).getFirst();
+		Long waiting = roomIds(List.of(api.createRoom(null).code())).getFirst();
+		Map<Long, Map<String, Object>> stats = statsOf(List.of(revote, picked, waiting));
+
+		// 5명이 메뉴를 하나씩 냈다. 제육볶음 둘이 바로 정리되고, 할매집 제육을 "이 메뉴로 하기"로 옮겼다.
+		// 투표: 2명이 표를 내고 3명이 "다 좋음". 재투표: 1명이 표를 내고 4명이 "다 좋음".
+		assertThat(stats.get(revote)).containsEntry("status", "FINISHED")
+			.containsEntry("result_reason", "REVOTE")
+			.containsEntry("participant_count", 5L)
+			.containsEntry("menu_count", 5L)
+			.containsEntry("proposal_all_good_count", 0L)
+			.containsEntry("merged_menu_count", 2L)
+			.containsEntry("direct_merge_count", 1L)
+			.containsEntry("vote_count", 2L)
+			.containsEntry("vote_all_good_count", 3L)
+			.containsEntry("revote_count", 1L)
+			.containsEntry("revote_all_good_count", 4L)
+			.containsEntry("pick_turn_count", 0L)
+			// 방 만들기 본문이 없어서 기본 단계 시간이다.
+			.containsEntry("proposal_seconds", (long) PhaseDurations.DEFAULT_PROPOSAL_SECONDS)
+			.containsEntry("merge_seconds", (long) PhaseDurations.DEFAULT_MERGE_SECONDS)
+			.containsEntry("vote_seconds", (long) PhaseDurations.DEFAULT_VOTE_SECONDS)
+			.containsEntry("random_pick_seconds", (long) PhaseDurations.DEFAULT_RANDOM_PICK_SECONDS);
+		assertThat(count("""
+				SELECT count(*) FROM all_room_stat
+				WHERE room_id IN (:rooms) AND created_at <= started_at AND started_at <= finished_at
+				""", List.of(revote, picked)))
+			.as("끝난 방은 만든 시각 ≤ 시작한 시각 ≤ 결정된 시각")
+			.isEqualTo(2);
+
+		assertThat(stats.get(picked)).containsEntry("status", "FINISHED")
+			.containsEntry("result_reason", "PICKED")
+			.containsEntry("participant_count", 2L)
+			.containsEntry("menu_count", 0L)
+			.containsEntry("proposal_all_good_count", 2L)
+			.containsEntry("vote_count", 0L)
+			.containsEntry("pick_turn_count", 1L);
+
+		assertThat(stats.get(waiting)).containsEntry("status", "WAITING")
+			.containsEntry("result_reason", null)
+			.containsEntry("started_at", null)
+			.containsEntry("finished_at", null)
+			.containsEntry("participant_count", 1L)
+			.containsEntry("menu_count", 0L);
+	}
+
+	@Test
+	@DisplayName("요약을 남기지 못하면 그 묶음을 되돌려서 방도 지우지 않는다 (같은 방을 두 번 남길 수 없다)")
+	void keepsRoomWhenArchivingFails() throws Exception {
+		String code = api.createRoom(null).code();
+		Long roomId = roomIds(List.of(code)).getFirst();
+		makeOlder(List.of(code), 8);
+		// 이 방의 요약이 이미 있는 것처럼 만든다. room_id가 기본 키라서 같은 방의 요약을 또 넣으면 실패한다.
+		jdbc.update("INSERT INTO room_stat SELECT * FROM live_room_stat WHERE room_id = :id", Map.of("id", roomId));
+		try {
+			assertThatThrownBy(() -> cleanupService.deleteExpiredRooms(clock.instant()))
+				.isInstanceOf(DuplicateKeyException.class);
+
+			assertThat(roomIds(List.of(code))).as("지우지 않았다").containsExactly(roomId);
+		}
+		finally {
+			// 다른 테스트의 정리가 이 방에 걸려 실패하지 않게, 가짜 요약을 지우고 방을 정리한다.
+			jdbc.update("DELETE FROM room_stat WHERE room_id = :id", Map.of("id", roomId));
+		}
+		assertThat(cleanupService.deleteExpiredRooms(clock.instant())).isEqualTo(1);
+		assertThat(archivedIds(List.of(roomId))).containsExactly(roomId);
+	}
+
+	@Test
+	@DisplayName("사용 통계에는 숫자와 시각, 단계 이름만 남긴다 (메뉴 이름, 방 코드, 참여자 식별값을 남기는 칸이 없다)")
+	void statsKeepNoNamesOrIdentifiers() {
+		List<String> columns = jdbc.queryForList("""
+				SELECT column_name FROM information_schema.columns
+				WHERE table_schema = DATABASE() AND table_name = 'room_stat'
+				""", Map.of(), String.class);
+
+		assertThat(columns)
+			.as("칸이 바뀌었다. 더하는 칸이 사람이나 메뉴를 알아볼 수 있는 값이 아닌지 확인하고, 이 목록에도 더한다")
+			.containsExactlyInAnyOrder("room_id", "created_at", "started_at", "finished_at", "status", "result_reason",
+					"participant_count", "menu_count", "proposal_all_good_count", "merged_menu_count",
+					"direct_merge_count", "vote_count", "vote_all_good_count", "revote_count", "revote_all_good_count",
+					"pick_turn_count", "proposal_seconds", "merge_seconds", "vote_seconds", "random_pick_seconds");
 	}
 
 	@Test
@@ -168,10 +283,12 @@ class RoomCleanupTest {
 		for (int i = 0; i < RoomCleanupService.BATCH_SIZE + 1; i++) {
 			codes.add(api.createRoom(null).code());
 		}
+		List<Long> ids = roomIds(codes);
 		makeOlder(codes, 8);
 
 		assertThat(cleanupService.deleteExpiredRooms(clock.instant())).isEqualTo(codes.size());
 		assertThat(roomIds(codes)).isEmpty();
+		assertThat(archivedIds(ids)).as("묶음마다 요약을 남긴다").hasSize(codes.size());
 	}
 
 	@Test
@@ -183,6 +300,7 @@ class RoomCleanupTest {
 				""", Map.of(), String.class);
 		Set<String> known = new TreeSet<>(ROWS_OF_ROOMS.keySet());
 		known.add("flyway_schema_history"); // Flyway가 마이그레이션 기록을 남기는 테이블. 방과 상관없다
+		known.add("room_stat"); // 사용 통계. 방을 지울 때 남기는 숫자 요약이라 지우지 않는다(방을 가리키지도 않는다)
 
 		assertThat(tables)
 			.as("테이블 목록이 바뀌었다. 새 테이블에 방에 딸린 행이 생기면 RoomCleanupService가 그 행도 지우게 하고, "
@@ -256,6 +374,28 @@ class RoomCleanupTest {
 
 	private long count(String sql, List<Long> roomIds) {
 		return jdbc.queryForObject(sql, Map.of("rooms", roomIds), Long.class);
+	}
+
+	/** 방들 중 사용 통계에 지운 방으로 남은(room_stat에 줄이 있는) 방의 번호 */
+	private List<Long> archivedIds(List<Long> roomIds) {
+		return jdbc.queryForList("SELECT room_id FROM room_stat WHERE room_id IN (:rooms)", Map.of("rooms", roomIds),
+				Long.class);
+	}
+
+	/**
+	 * 통계를 볼 때 쓰는 all_room_stat에서 방들의 줄을 방 번호별로 모은다. 아직 있는 방은 live_room_stat에서, 지운 방은 room_stat에서 온다.
+	 * 숫자는 모두 long으로 맞춘다(COUNT는 BIGINT, 단계 시간은 INT라서).
+	 */
+	private Map<Long, Map<String, Object>> statsOf(List<Long> roomIds) {
+		Map<Long, Map<String, Object>> stats = new TreeMap<>();
+		for (Map<String, Object> row : jdbc.queryForList("SELECT * FROM all_room_stat WHERE room_id IN (:rooms)",
+				Map.of("rooms", roomIds))) {
+			Map<String, Object> values = new LinkedHashMap<>();
+			row.forEach((column, value) -> values.put(column, value instanceof Number number ? number.longValue() : value));
+			Long roomId = (Long) values.get("room_id");
+			assertThat(stats.put(roomId, values)).as("방 " + roomId + "이 통계에 두 줄 있다").isNull();
+		}
+		return stats;
 	}
 
 }
