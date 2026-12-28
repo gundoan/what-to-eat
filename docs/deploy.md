@@ -321,7 +321,7 @@ docker compose -f compose.prod.yaml up -d --build
   docker compose -f compose.prod.yaml exec caddy sha256sum /etc/caddy/Caddyfile; sha256sum deploy/Caddyfile
   ```
 
-  새로 만드는 동안 잠깐 HTTPS가 끊기고, 열려 있던 방 화면은 스스로 다시 연결한다. 인증서는 볼륨(`caddy-data`)에 있어서 다시 받지 않는다.
+  새로 만드는 동안 HTTPS가 끊긴다. 방 화면이 열려 있으면 옛 Caddy가 그 연결이 끝나기를 기다리다가 10초 뒤 Docker에 강제로 꺼져서, 2026-12-28 운영 서버에서는 10.95초 동안 응답하지 못했다([85번](decisions.md#85-caddy가-요청-본문을-받아-둔-뒤-앱에-넘기기-84번에서-찾은-스레드-붙잡기)). 열려 있던 방 화면은 끊긴 뒤 스스로 다시 연결한다. 인증서는 볼륨(`caddy-data`)에 있어서 다시 받지 않는다.
 - 나중에는 main에 머지하면 자동으로 배포되게 바꾼다(CI/CD).
 
 ## 9. 자주 쓰는 명령
