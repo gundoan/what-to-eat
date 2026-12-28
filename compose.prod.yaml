@@ -32,6 +32,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       # 배포는 항상 HTTPS라서 참여자 쿠키를 HTTPS에서만 보낸다. 로컬 개발용 .env의 값(false)을 따르지 않게 여기에 고정한다.
       COOKIE_SECURE: "true"
+      # 요청 수 제한(결정 84번). 늘 켜 둔다. 한 곳에서 많은 사람을 흉내 내는 부하 테스트 때만
+      # 서버의 .env에 RATE_LIMIT_ENABLED=false를 넣어 끄고, 끝나면 그 줄을 지우고 다시 띄운다.
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       # 자바 설정(결정 80번). 힙과 힙 밖 메모리를 더해도 한도(768MB) 안에 들어가게 정했다.
       # - 힙은 416MB로 고정한다. 그중 96MB(-Xmn)는 새로 만든 객체가 잠깐 머무는 곳이고, 나머지 320MB에 오래 사는 객체가 쌓인다.
       #   방 화면 연결 하나가 힙을 약 110KB 오래 붙잡고 있어서, 연결이 많을수록 오래 사는 쪽이 커야 한다.
