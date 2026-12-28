@@ -341,6 +341,15 @@ df -h                                               # 디스크
 docker system prune                                 # 안 쓰는 이미지와 빌드 캐시 지우기(디스크가 찰 때)
 ```
 
+**사용 통계 보기**: 지운 방의 숫자 요약과 아직 있는 방을 합쳐서 본다([86번](decisions.md#86-사용-통계-방을-지우기-전에-숫자-요약만-남기기)). 읽기만 한다.
+
+```bash
+docker compose -f compose.prod.yaml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --table "$MYSQL_DATABASE"' < deploy/usage-stats.sql
+```
+
+- 전체, 날짜별(최근 30일), 어떻게 끝났나, 참여 인원별, 기능을 쓴 방, 시간대, 많이 고른 단계 시간이 표 7개로 나온다. 칸의 뜻은 `deploy/usage-stats.sql`의 설명에 있고, 날짜와 시간은 한국 시간이다.
+- DB 비밀번호는 작은따옴표 안에 있어서 서버의 셸이 아니라 MySQL 컨테이너 안에서 풀린다. 화면이나 명령 기록에 남지 않는다.
+
 ## 문제가 생기면
 
 | 증상 | 확인할 것 |

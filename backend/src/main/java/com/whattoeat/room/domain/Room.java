@@ -51,6 +51,15 @@ public class Room {
 	/** 지금 단계가 끝나는 시각. 시간 제한이 없는 단계에서는 비어 있다. */
 	private Instant phaseEndsAt;
 
+	/**
+	 * 방장이 "시작"을 누른 시각. 대기 중에는 비어 있다. 사용 통계에 쓴다(결정 86번).
+	 * {@link #phaseStartedAt}은 단계가 바뀔 때마다 덮어써서 따로 둔다.
+	 */
+	private Instant startedAt;
+
+	/** 메뉴가 결정된 시각. 결정되기 전에는 비어 있다. 사용 통계에 쓴다(결정 86번). */
+	private Instant finishedAt;
+
 	/** 결정된 메뉴. 끝나기 전이나, 랜덤 선택에서 뽑힌 사람이 이름을 직접 정한 경우에는 비어 있다. */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "result_menu_id")
@@ -245,6 +254,13 @@ public class Room {
 		this.status = next;
 		this.phaseStartedAt = now;
 		this.phaseEndsAt = seconds == null ? null : now.plusSeconds(seconds);
+		// 제안 중과 끝남으로는 한 번씩만 들어온다(대기 중 → 제안 중, 끝난 방은 더 넘어가지 않는다).
+		if (next == RoomStatus.PROPOSING) {
+			this.startedAt = now;
+		}
+		if (next == RoomStatus.FINISHED) {
+			this.finishedAt = now;
+		}
 	}
 
 	private void requireStatus(RoomStatus expected) {
@@ -284,6 +300,16 @@ public class Room {
 
 	public Instant getPhaseEndsAt() {
 		return phaseEndsAt;
+	}
+
+	/** 방장이 "시작"을 누른 시각. 대기 중이면 null */
+	public Instant getStartedAt() {
+		return startedAt;
+	}
+
+	/** 메뉴가 결정된 시각. 결정되기 전이면 null */
+	public Instant getFinishedAt() {
+		return finishedAt;
 	}
 
 	/** 결정된 메뉴. 끝나기 전이거나 뽑힌 사람이 이름을 직접 정했으면 null */

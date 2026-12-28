@@ -38,7 +38,7 @@
 - DB: MySQL 9.7 (LTS). 테이블은 Flyway SQL 파일(`backend/src/main/resources/db/migration`)로만 만들고 바꾼다. JPA는 테이블을 만들지 않고 엔티티와 맞는지 검사만 한다(`ddl-auto: validate`).
 - 테스트: JUnit 6 (Spring Boot 4의 기본값, JUnit 5의 후속 버전), Testcontainers (테스트할 때 실제 MySQL을 띄운다). 프론트의 계산 로직은 Vitest로 테스트한다. 부하 테스트는 `loadtest/`의 Java 프로그램으로 하고, 방법과 결과는 `docs/load-test.md`에 적는다.
 - 프론트: React + TypeScript (Vite). 모바일 웹 우선. 디자인은 '소풍 지도' 시안을 따른다(이유는 `docs/decisions.md` 70번). 색·글꼴·모양 값은 `frontend/src/styles/tokens.css`의 CSS 변수로만 쓰고, 화면은 모두 CSS Modules(`*.module.css`)로 꾸미고, 전역 CSS는 `styles/`의 `tokens.css`와 `base.css`만 둔다. 글꼴은 본문 Pretendard, 제목과 결정된 메뉴 이름은 동글이며, npm 패키지로 직접 준다. 밝은 화면만 만든다. 화면 구성과 기능 로직은 나눠서 만든다. 처음에는 빌드한 프론트를 Spring Boot에서 같이 서빙해서 배포를 단순하게 한다. 단, 코드는 프론트와 백엔드 폴더를 처음부터 나눠두고, 나중에 따로 배포하도록 바꾸기 쉽게 만든다. 화면 주소를 새로 만들면 `FrontendController`에도 더한다(공유한 링크로 바로 들어와도 화면이 나오게).
-- 배포: AWS EC2 서버 한 대에 Docker Compose(`compose.prod.yaml`)로 앱, MySQL, Caddy를 같이 띄운다. Caddy가 HTTPS 인증서를 자동으로 받고 갱신한다. 앱은 프론트 빌드 결과를 jar에 넣은 이미지 하나다(`Dockerfile`). 작은 사양으로 시작하고(크기는 첫 배포 때 메모리를 보고 정한다), 메모리가 부족하면 그때 사양을 올리거나 DB를 분리한다. 첫 배포는 `docs/deploy.md` 순서대로 한다. AWS 콘솔 작업은 내가 하고, 서버 명령은 Claude가 실행하면서 무엇을 왜 하는지 설명한다. 배포 전에는 `docs/manual-test.md` 체크리스트로 화면을 직접 확인한다. 서버를 늘리는 순서와 방법은 `docs/scale-out.md`에 있다.
+- 배포: AWS EC2 서버 한 대에 Docker Compose(`compose.prod.yaml`)로 앱, MySQL, Caddy를 같이 띄운다. Caddy가 HTTPS 인증서를 자동으로 받고 갱신한다. 앱은 프론트 빌드 결과를 jar에 넣은 이미지 하나다(`Dockerfile`). 작은 사양으로 시작하고(크기는 첫 배포 때 메모리를 보고 정한다), 메모리가 부족하면 그때 사양을 올리거나 DB를 분리한다. 첫 배포는 `docs/deploy.md` 순서대로 한다. AWS 콘솔 작업은 내가 하고, 서버 명령은 Claude가 실행하면서 무엇을 왜 하는지 설명한다. 배포 전에는 `docs/manual-test.md` 체크리스트로 화면을 직접 확인한다. 서버를 늘리는 순서와 방법은 `docs/scale-out.md`에 있다. 사용 통계는 서버에서 `deploy/usage-stats.sql`로 본다(`docs/deploy.md` 9번).
 - 로컬 개발: MySQL은 Docker Compose(`compose.yaml`)로 띄운다. 비밀 정보는 레포 루트의 `.env`(깃 제외)에 두고, 견본은 `.env.example`에 둔다. 여러 명으로 테스트할 때는 개발 서버의 `dev-board.html`(개발용 여러 명 테스트 화면)을 쓴다. 칸마다 쿠키 경로를 나눠 다른 참여자가 되고, 배포용 빌드에는 들어가지 않는다.
 - CI: GitHub Actions. PR마다 백엔드 테스트와 프론트 린트·빌드를 자동으로 돌리고, 배포용 빌드에 개발용 테스트 화면이 섞이지 않았는지 검사한다. 배포용 구성(`compose.prod.yaml`)도 실제로 띄워서 HTTPS로 응답하는지 확인한다.
 - AI: 쓰지 않는다. 기능 6(비슷한 메뉴 표시)에 Claude Haiku 5.5를 쓰려다 보류했다(`docs/decisions.md` 78번). 이름이 같은 메뉴는 서버가 바로 정리하고, 이름이 다른 비슷한 메뉴는 사람이 "이 메뉴로 하기"로 정리한다.
@@ -91,6 +91,7 @@
   - 재투표 중에 들어오면 재투표를 할 수 있고, 랜덤 선택 중에 들어오면 다음 뽑기의 후보가 된다.
   - 메뉴가 결정된 뒤에는 새로 참여할 수 없다. 대신 링크를 열면 누구나 결과를 볼 수 있다(보기만 한다).
 - 만든 지 7일이 지난 방은 서버가 지운다. 끝났든 아니든 지운다. 지운 방의 링크는 없는 방과 같다(따로 안내하지 않는다).
+  - 지우기 전에 사용 통계용 숫자만 따로 남긴다(언제 만들고 시작하고 결정됐는지, 참여 인원, 메뉴 수, 어떻게 결정됐는지 등). 메뉴 이름, 방 코드, 참여자 식별값은 남기지 않는다. 이 숫자는 지우지 않는다.
 
 ### 진행 순서 (방 상태)
 

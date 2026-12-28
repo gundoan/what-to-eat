@@ -37,6 +37,8 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// UsageStatsSqlTest가 읽는 서버용 통계 SQL. backend 폴더 밖에 있어서, 적어 두지 않으면 이 파일만 바꿨을 때 테스트를 다시 돌리지 않는다.
+	inputs.file('../deploy/usage-stats.sql')
 	testLogging {
 		events 'passed', 'skipped', 'failed'
 	}
