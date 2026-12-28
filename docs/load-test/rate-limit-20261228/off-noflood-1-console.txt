@@ -1,0 +1,17 @@
+시나리오 ramp · 방 인원 10명 · 생각하는 시간 1000~5000ms
+방마다 다른 IP인 것처럼 보낸다(--fake-ips). 앞단이 X-Forwarded-For를 믿게 바꾼 실험에서만 효과가 있다.
+
+방 5개로 늘렸다. 30초 기다린 뒤 120초 동안 잰다.
+
+[단계 1/1] 방 5개 × 10명 = 연결 50개 · 120초 · 통과
+  버튼 요청  848건 (7.1건/초)  p50 60ms · p95 74ms · p99 87ms · 가장 긺 115ms
+  화면 갱신  한 사람 p50 64ms · p95 81ms · p99 92ms · 가장 긺 122ms
+             방 전체 p50 64ms · p95 81ms · p99 94ms · 가장 긺 122ms
+  판 완료 25 · 실패 0 · 거절 1 · 에러 0 · 못 받은 갱신 0 · SSE 끊김 0 · SSE 받음 92건/초
+  부하 보내는 쪽 CPU p50 22% · p95 38% · 가장 높음 44%
+  많이 나온 거절·에러: 이 메뉴로 하기 거절 409 MENU_HAS_JOINERS (1)
+
+하던 판을 마무리하는 중...
+
+결과 파일: C:\Users\gunub\Desktop\취준 레츠고\프로젝트\뭐먹지\loadtest\results\ratelimit-exp\D-off-noflood\ramp-20261228-004804.csv
+          C:\Users\gunub\Desktop\취준 레츠고\프로젝트\뭐먹지\loadtest\results\ratelimit-exp\D-off-noflood\ramp-20261228-004804-requests.csv
