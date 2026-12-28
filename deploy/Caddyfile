@@ -11,5 +11,8 @@
 	@compressible not path /api/rooms/*/events
 	encode @compressible zstd gzip
 
+	# 앱으로 넘길 때 손님 IP를 X-Forwarded-For 헤더에 적는다. 손님이 직접 보낸 같은 헤더는 버리고 새로 적는다.
+	# 앱은 이 값을 손님 IP로 믿고 요청 수를 센다(결정 84번). 그래서 이 헤더를 믿을 곳(trusted_proxies)은 정하지 않는다.
+	# 나중에 앞에 Cloudflare 같은 프록시를 두면, 그 프록시의 IP 범위만 trusted_proxies에 넣는다.
 	reverse_proxy app:8080
 }
