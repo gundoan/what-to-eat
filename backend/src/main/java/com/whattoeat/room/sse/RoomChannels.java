@@ -11,6 +11,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
+import com.whattoeat.common.error.RateLimitExceededException;
+import com.whattoeat.common.ratelimit.RateLimiter;
 import com.whattoeat.room.application.RoomPresence;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -18,14 +20,29 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 /**
  * 방마다 열려 있는 SSE 연결 목록. "지금 접속 중"인 사람도 이 목록으로 센다.
  * 서버 한 대의 메모리에만 있다. 서버를 여러 대로 늘리면 서버끼리 이벤트와 접속 정보를 나눠야 한다.
+ * <p>
+ * IP마다 동시에 열 수 있는 연결 수(요청 수 제한, 결정 84번)도 여기서 센다. 목록에 넣을 때 하나 늘리고, 목록에서 실제로 뺄 때만
+ * 하나 줄인다. 그래서 IP별 연결 수는 늘 "그 IP에서 열어 목록에 들어 있는 연결 수"와 같고, 같은 연결을 두 번 빼도 두 번 줄지 않는다.
+ * </p>
  */
 @Component
 class RoomChannels implements RoomPresence {
 
 	private final Map<String, RoomChannel> channels = new ConcurrentHashMap<>();
 
-	/** 연결을 방에 등록하고, 그 방의 채널을 돌려준다. */
+	private final RateLimiter rateLimiter;
+
+	RoomChannels(RateLimiter rateLimiter) {
+		this.rateLimiter = rateLimiter;
+	}
+
+	/**
+	 * 연결을 방에 등록하고, 그 방의 채널을 돌려준다.
+	 *
+	 * @throws RateLimitExceededException 연결을 연 IP에서 이미 한도만큼 연결이 열려 있을 때. 이때는 등록하지 않는다
+	 */
 	RoomChannel add(String roomCode, Subscriber subscriber) {
+		rateLimiter.openConnection(subscriber.clientIp());
 		return channels.compute(roomCode, (code, existing) -> {
 			RoomChannel target = existing != null ? existing : new RoomChannel();
 			target.subscribers.add(subscriber);
@@ -36,7 +53,9 @@ class RoomChannels implements RoomPresence {
 	/** 끊긴 연결을 뺀다. 방에 남은 연결이 없으면 채널도 지운다. 이미 빠진 연결이면 아무 일도 없다. */
 	void remove(String roomCode, Subscriber subscriber) {
 		channels.computeIfPresent(roomCode, (code, channel) -> {
-			channel.subscribers.remove(subscriber);
+			if (channel.subscribers.remove(subscriber)) {
+				rateLimiter.closeConnection(subscriber.clientIp());
+			}
 			return channel.subscribers.isEmpty() ? null : channel;
 		});
 	}
@@ -53,6 +72,7 @@ class RoomChannels implements RoomPresence {
 				removed.addAll(channel.subscribers);
 			}
 		}
+		removed.forEach(subscriber -> rateLimiter.closeConnection(subscriber.clientIp()));
 		return removed;
 	}
 
@@ -69,8 +89,12 @@ class RoomChannels implements RoomPresence {
 		return find(roomCode).map(RoomChannel::participantIds).orElse(Set.of());
 	}
 
-	/** SSE 연결 하나와 그 연결을 연 참여자. 한 사람이 탭을 여러 개 열면 연결도 여러 개다. */
-	record Subscriber(long participantId, SseEmitter emitter) {
+	/**
+	 * SSE 연결 하나와 그 연결을 연 참여자. 한 사람이 탭을 여러 개 열면 연결도 여러 개다.
+	 *
+	 * @param clientIp 연결을 연 곳의 IP. IP마다 동시에 열 수 있는 연결 수를 센다
+	 */
+	record Subscriber(long participantId, String clientIp, SseEmitter emitter) {
 	}
 
 	/** 한 방의 연결들. 같은 방에 대한 읽기와 보내기는 이 객체로 동기화해서 한 번에 하나씩 한다. */

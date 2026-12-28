@@ -143,9 +143,10 @@ public class RoomEventBroadcaster implements SmartLifecycle {
 	 * 새 연결을 등록하고, 연결되자마자 현재 화면 정보를 한 번 보낸다. 서버가 꺼지는 중이면 받자마자 닫는다.
 	 *
 	 * @param participantId 연결을 연 참여자. 쿠키로 확인한 값이라 다른 사람 행세를 할 수 없다
+	 * @param clientIp 연결을 연 곳의 IP. 이 IP에서 이미 한도만큼 연결이 열려 있으면 등록하지 않고 거절한다(429)
 	 */
-	public SseEmitter subscribe(String roomCode, long participantId) {
-		Subscriber subscriber = new Subscriber(participantId, new SseEmitter(CONNECTION_TIMEOUT_MILLIS));
+	public SseEmitter subscribe(String roomCode, long participantId, String clientIp) {
+		Subscriber subscriber = new Subscriber(participantId, clientIp, new SseEmitter(CONNECTION_TIMEOUT_MILLIS));
 		SseEmitter emitter = subscriber.emitter();
 		RoomChannel channel;
 		synchronized (lifecycleLock) {

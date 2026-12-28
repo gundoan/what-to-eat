@@ -14,6 +14,7 @@ import com.whattoeat.room.application.RoomView;
 import com.whattoeat.room.domain.PhaseDurations;
 import com.whattoeat.room.domain.RoomStatus;
 import com.whattoeat.room.sse.RoomEventBroadcaster;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -103,13 +104,13 @@ public class RoomController {
 
 	/**
 	 * SSE 연결. 연결하면 현재 화면 정보(방 상태 + 내 정보)를 바로 받고, 이후 방 상태가 바뀔 때마다 받는다.
-	 * 내 정보는 쿠키로 확인한 본인 것만 온다.
+	 * 내 정보는 쿠키로 확인한 본인 것만 온다. 한 IP에서 동시에 열 수 있는 연결 수를 넘으면 429다(요청 수 제한).
 	 */
 	@GetMapping(path = "/{code}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 	public SseEmitter events(@PathVariable String code,
-			@CookieValue(name = ParticipantCookie.NAME, required = false) String token) {
+			@CookieValue(name = ParticipantCookie.NAME, required = false) String token, HttpServletRequest request) {
 		long participantId = roomService.verifyParticipant(code, token);
-		return broadcaster.subscribe(code, participantId);
+		return broadcaster.subscribe(code, participantId, request.getRemoteAddr());
 	}
 
 	public record CreateRoomResponse(String code) {
