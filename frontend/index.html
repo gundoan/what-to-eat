@@ -7,12 +7,24 @@
     <!-- 휴대폰 브라우저의 주소창 색을 화면 바탕(종이색)과 맞춘다 -->
     <meta name="theme-color" content="#fbf7ee" />
     <meta name="description" content="회원가입 없이 링크로 모여서, 익명으로 메뉴를 내고 투표해서 정해요." />
-    <!-- 카톡 등에 링크를 보냈을 때 미리보기에 나오는 제목과 설명(Open Graph). 미리보기 그림은 결과 화면 디자인 때 더한다 -->
+    <!-- 카톡 등에 링크를 보냈을 때 미리보기에 나오는 제목, 설명, 그림(Open Graph) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="뭐먹지?" />
     <meta property="og:title" content="뭐먹지?" />
     <meta property="og:description" content="회원가입 없이 링크로 모여서, 익명으로 메뉴를 내고 투표해서 정해요." />
     <meta property="og:locale" content="ko_KR" />
+    <!--
+      미리보기 그림(public/og-image.png, 개발용 화면 og-image.html에서 찍는다). 결정 88번.
+      - 주소는 전체 주소로 쓴다. 미리보기를 만드는 쪽(카톡 등)은 "/og-image.png" 같은 짧은 주소를 읽지 못한다.
+      - 끝의 ?v= 숫자는 그림을 바꿀 때마다 올린다. 카톡은 그림을 주소별로 저장해 두어서, 주소가 같으면 예전 그림이 나온다.
+      - og:url은 넣지 않는다. 모든 화면이 이 파일을 같이 써서, 넣으면 방 링크도 첫 화면 주소로 읽힐 수 있다.
+    -->
+    <meta property="og:image" content="https://votewhattoeat.com/og-image.png?v=1" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="600" />
+    <meta property="og:image:alt" content="돗자리 위 김이 나는 그릇과 둘러선 캐릭터들, 그리고 '뭐먹지?'" />
+    <!-- X(트위터)에서 그림을 크게 보여 준다. 다른 내용은 위의 og: 태그를 같이 쓴다 -->
+    <meta name="twitter:card" content="summary_large_image" />
     <title>뭐먹지?</title>
   </head>
   <body>

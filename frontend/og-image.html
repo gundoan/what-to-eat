@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+  카톡 등에 링크를 보냈을 때 미리보기에 나오는 그림(public/og-image.png)을 그리는 개발용 화면.
+  개발 서버(npm run dev)에서 http://localhost:5173/og-image.html 로 연다.
+  배포용 빌드(npm run build)는 index.html만 만들기 때문에 이 화면은 들어가지 않는다.
+
+  그림을 다시 찍는 방법 (Chrome):
+  1. 개발자 도구(F12)에서 기기 툴바(Ctrl+Shift+M)를 켜고, 크기를 1200 × 600, 배율(DPR)을 1로 맞춘다.
+     (배율 칸이 안 보이면 기기 툴바 오른쪽 ⋮ → "Add device pixel ratio")
+  2. 개발자 도구 ⋮ → More tools → Rendering에서 "prefers-reduced-motion"을 reduce로 바꾼다.
+     그릇 뚜껑이 열리고 김이 오른 모습에서 멈춘다.
+  3. 기기 툴바 오른쪽 ⋮ → "Capture screenshot"으로 저장해서 public/og-image.png에 덮어쓴다.
+  4. index.html의 og:image 주소 끝 ?v= 숫자를 하나 올린다. 카톡이 그림을 주소별로 저장해 두기 때문이다.
+-->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>미리보기 그림 (개발용)</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/ogImage/main.tsx"></script>
+  </body>
+</html>
