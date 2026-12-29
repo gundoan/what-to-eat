@@ -3,10 +3,10 @@
 AWS 서버(EC2) 한 대에 Docker Compose로 앱, MySQL, Caddy를 띄운다. 처음 배포는 이 문서를 따라 직접 한다.
 
 - 1~6번(구성, 리허설, AWS 가입, 서버 만들기, 접속, 서버 준비)은 실제로 해 보고 적었다. 3~4번은 2026-11-29~30에, 5~6번은 2026-12-07에 했다.
-- 7번(도메인 연결과 띄우기)은 도메인을 사기 전이라, 2026-12-09에 임시 주소로 HTTPS를 띄워서 확인했다. 도메인 연결은 아직 해 보지 않은 계획이다. 해 보면서 다른 점은 이 문서를 고친다.
+- 7번(도메인 연결과 띄우기)은 2026-12-09에 임시 주소로 먼저 띄워 보고, 2026-12-29에 도메인(votewhattoeat.com)으로 실제로 해 보고 고쳐 적었다.
 - 처음 배포에서 AWS 콘솔 작업은 사용자가, 서버 명령은 Claude가 실행했다(CLAUDE.md).
 - 어디까지 했는지는 맨 아래 [처음 배포 기록](#처음-배포-기록)에 적는다. 쉬었다가 다시 시작할 때 여기부터 본다.
-- 고른 이유는 [기술 결정 62~67번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy)에 있다.
+- 고른 이유는 [기술 결정 62~67번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy)과 [87번](decisions.md#87-도메인-연결-votewhattoeatcom-cloudflare는-dns만)에 있다.
 
 ## 1. 구성
 
@@ -272,22 +272,36 @@ curl -sk https://localhost/actuator/health            # {"status":"UP"}
 
 ## 7. 도메인 연결과 띄우기
 
-1. 도메인을 산 곳(DNS 설정)에서 A 레코드를 만들어 도메인이 탄력적 IP를 가리키게 한다. 퍼지는 데 몇 분에서 몇 시간이 걸린다.
-   - 살 곳과 이름은 사용자가 정했다: Cloudflare에서 votemenu.com. 해외 결제 카드가 생기면 산다.
-   - Cloudflare에서는 A 레코드의 프록시를 끄고 "DNS만"(회색 구름)으로 둔다. 프록시를 켜면 Cloudflare가 중간에 끼어서, 인증서와 연결 흐름이 이 문서와 달라진다.
-2. 서버 `.env`의 `SITE_ADDRESS`를 도메인으로 바꾸고 띄운다.
+2026-12-29에 이 순서대로 했다. 도메인은 Cloudflare에서 산 votewhattoeat.com이다. 이름과 연결 방법을 고른 이유는 [결정 87번](decisions.md#87-도메인-연결-votewhattoeatcom-cloudflare는-dns만)에 있다.
+
+1. 도메인을 산 곳의 DNS 설정에서 A 기록 하나를 만든다. 이름은 `@`(도메인 그 자체), 값은 탄력적 IP, TTL은 Auto다.
+   - Cloudflare에서는 **프록시를 끄고 "DNS only"(회색 구름)로 둔다.** 프록시를 켜면 손님 요청이 Cloudflare를 거쳐 와서, 서버가 보는 손님 IP가 모두 Cloudflare의 IP 몇 개가 된다. 그러면 IP별 요청 수 제한([결정 84번](decisions.md#84-요청-수-제한))이 여러 사람을 한 사람처럼 세서 같이 막는다. 인증서도 Caddy 대신 Cloudflare의 것이 손님에게 보여서, 이 문서와 흐름이 달라진다.
+   - www와 IPv6(AAAA) 기록은 만들지 않았다. IP가 드러난다는 경고가 떠도 괜찮다. 원래 공개된 서버 주소다.
+   - **기록을 넣기 전에는 그 이름을 조회하지 않는다.** 없는 기록을 조회하면 "없다"는 답이 DNS 서버(1.1.1.1 등)에 저장되어, 넣은 뒤에도 한동안 없다고 나온다. 저장 시간은 그 도메인 SOA 기록의 마지막 값이다(Cloudflare는 1800초).
+   - 넣은 뒤 내 컴퓨터에서 `nslookup votewhattoeat.com 1.1.1.1`과 `nslookup votewhattoeat.com 8.8.8.8`로 확인한다. 두 곳 모두 탄력적 IP가 나와야 한다. 2026-12-29에는 넣자마자 나왔다.
+2. 서버 `.env`의 `SITE_ADDRESS`를 도메인으로 바꾸고 Caddy만 다시 만든다.
 
    ```bash
    cd ~/what-to-eat
-   sed -i 's|^SITE_ADDRESS=.*|SITE_ADDRESS=도메인|' .env   # 예: votemenu.com
-   grep '^SITE_ADDRESS=' .env                           # 이 줄만 본다(비밀번호 줄은 화면에 띄우지 않는다)
-   docker compose -f compose.prod.yaml up -d --build
-   docker compose -f compose.prod.yaml logs -f caddy   # "certificate obtained successfully"가 나오면 HTTPS 준비 끝
+   cp -p .env .env.bak-$(date +%Y%m%d)     # 되돌릴 때 쓴다. 비밀번호가 들어 있으니 확인이 끝나면 지운다
+   sed -i 's|^SITE_ADDRESS=.*|SITE_ADDRESS=votewhattoeat.com|' .env
+   grep '^SITE_ADDRESS=' .env              # 이 줄만 본다(비밀번호 줄은 화면에 띄우지 않는다)
+   docker compose -f compose.prod.yaml up -d --no-deps caddy
+   docker compose -f compose.prod.yaml logs -f caddy   # "certificate obtained successfully"가 나오면 HTTPS 준비 끝(Ctrl+C로 나가기)
    ```
-   - `.env`만 바뀌었으면 caddy만 다시 만들어진다. 앱과 MySQL은 그대로다.
-3. `https://도메인`을 열어 확인한다. 그다음 [직접 테스트 체크리스트](manual-test.md)의 "배포한 뒤 확인"을 한다.
+   - `SITE_ADDRESS`는 Caddy만 쓴다. `--no-deps caddy`는 Caddy만 다시 만들고 앱과 MySQL은 건드리지 않는다. `--build`를 붙이면 앱 이미지까지 다시 빌드하고, 그사이 코드가 바뀌었으면 앱도 새로 바뀐다.
+   - 2026-12-29에는 Caddy가 뜨고 약 8초 만에 Let's Encrypt 인증서를 받았다(http-01 방식). 앱과 MySQL은 그대로였다.
+   - 되돌리려면 백업 파일을 `.env`로 다시 복사하고 같은 `up -d --no-deps caddy`를 한다.
+3. 내 컴퓨터에서 확인한다. `curl -s https://votewhattoeat.com/actuator/health`에 `"status":"UP"`이 보이고, `curl -sI http://votewhattoeat.com`이 308(https로 넘김)이다. 그다음 [직접 테스트 체크리스트](manual-test.md)의 "배포한 뒤 확인"을 하고, 확인에 쓴 방을 지운다(9번의 확인용 방 지우기).
+
+**도메인 관리** (Cloudflare)
+- 자동 갱신을 켜 두었다. 만료일(2027-12-29)보다 최대 30일 먼저 결제될 수 있다. 낸 등록비는 환불되지 않는다.
+- 등록자 이메일을 확인하지 않으면 ICANN 규칙에 따라 도메인이 멈춘다. 네임서버가 주차 페이지로 바뀌고, 확인하면 자동으로 돌아온다. 확인을 요청하는 메일이 오면 링크를 누른다. Cloudflare의 Manage Domains → 도메인 → Contacts에서 확인할 것이 있는지 본다.
+- 사이트가 갑자기 열리지 않으면 등록 정보에 정지 표시가 있는지 본다. `curl -s https://rdap.verisign.com/com/v1/domain/votewhattoeat.com`의 `status`에 `client hold`가 있으면 멈춘 것이다.
 
 ### 도메인을 사기 전: 임시 주소로 띄우기
+
+2026-12-09부터 12-29까지 이 방법으로 띄웠다. 지금은 위의 도메인을 쓴다.
 
 도메인이 없어도 sslip.io를 쓰면 진짜 인증서로 HTTPS를 띄울 수 있다. `203-0-113-5.sslip.io`처럼 IP의 점을 하이픈으로 바꾼 이름이 그 IP(203.0.113.5)를 가리킨다. 가입은 필요 없다. 고른 이유와 다른 방법은 [결정 67번](decisions.md#67-도메인을-사기-전에-임시-주소sslipio로-https-띄우기)에 있다.
 
