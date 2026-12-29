@@ -103,6 +103,14 @@ jobs:
           curl -fsk https://localhost/rooms/AbCdE12345 | grep -q '<div id="root"></div>'
           curl -fsk -X POST -H 'Content-Type: application/json' -d '{}' https://localhost/api/rooms | grep -q '"code"'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = "308"
+      # 미리보기 그림(결정 88번): 방 링크로 받은 HTML의 og:image 주소에서 경로를 뽑아, 그 파일이 PNG로 오는지 본다.
+      # 태그 주소의 오타나 빠진 그림 파일을 잡는다. 주소의 도메인은 떼고, 이 확인용으로 띄운 서버(localhost)에 묻는다.
+      - name: 미리보기 그림이 나오는지 확인
+        run: |
+          image_path=$(curl -fsk https://localhost/rooms/AbCdE12345 | grep -o 'property="og:image" content="https://votewhattoeat.com/[^"?]*' | sed 's|.*https://votewhattoeat\.com||')
+          echo "og:image 경로: ${image_path}"
+          test -n "$image_path"
+          test "$(curl -fsk -o /dev/null -w '%{content_type}' "https://localhost${image_path}")" = "image/png"
       - name: 실패하면 로그 보기
         if: failure()
         run: docker compose -f compose.prod.yaml logs
