@@ -1,0 +1,14 @@
+# CI(GitHub Actions)에서만 compose.prod.yaml 뒤에 덧붙이는 설정이다. 배포 서버에서는 쓰지 않는다.
+#   docker compose -f compose.prod.yaml -f compose.ci.yaml up -d --build --wait
+#
+# GitHub 실행 서버 중 일부는 GitHub의 프로그램(outbound-proxy)이 127.0.0.2:443을 먼저 쓰고 있다.
+# 리눅스에서는 어느 한 주소라도 443을 쓰고 있으면 모든 주소(0.0.0.0)의 443을 잡을 수 없어서,
+# compose.prod.yaml처럼 "443:443"으로 띄우면 Caddy가 "address already in use"로 뜨지 못한다.
+# 127.0.0.1:443은 127.0.0.2:443과 겹치지 않는다. CI는 https://localhost로만 묻기 때문에 이것으로 충분하다(결정 91번).
+services:
+  caddy:
+    # !override: compose.prod.yaml의 포트 목록에 더하지 않고, 이 목록으로 바꾼다. 포트 번호는 배포 서버와 같다.
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:443:443/udp"

@@ -54,6 +54,7 @@ jobs:
     name: 배포용 구성 확인
     runs-on: ubuntu-latest
     # 배포용 구성(compose.prod.yaml: 앱, MySQL, Caddy)을 GitHub 서버에서 실제로 띄워서, 화면과 API가 HTTPS로 응답하는지 본다.
+    # 띄울 때는 compose.ci.yaml을 덧붙여서 Caddy가 127.0.0.1에서만 받게 한다(GitHub 실행 서버의 443 충돌, 결정 91번). 나머지는 배포 서버와 같다.
     # 값은 이 확인에서만 쓰는 가짜 비밀번호다. 실제 비밀번호는 배포 서버의 .env에만 있다.
     env:
       DB_NAME: whattoeat
@@ -94,7 +95,7 @@ jobs:
       - name: 80, 443 포트를 쓰는 프로그램 기록
         run: sudo ss -ltunp '( sport = :80 or sport = :443 )'
       - name: 배포용 구성으로 띄우기
-        run: docker compose -f compose.prod.yaml up -d --build --wait
+        run: docker compose -f compose.prod.yaml -f compose.ci.yaml up -d --build --wait
       # 주소가 localhost라서 Caddy가 스스로 만든 인증서를 쓴다. 그래서 curl에 -k(인증서 확인 건너뛰기)를 준다.
       - name: 앱이 뜰 때까지 기다리기
         run: |
@@ -124,7 +125,7 @@ jobs:
           starts() { sudo journalctl CONTAINER_NAME=what-to-eat-prod-app-1 -o cat --no-pager | grep -c 'Started WhatToEatApplication' || true; }
           test "$(docker inspect -f '{{.HostConfig.LogConfig.Type}}' what-to-eat-prod-app-1)" = "journald"
           test "$(starts)" = "1"
-          docker compose -f compose.prod.yaml up -d --force-recreate --no-deps app
+          docker compose -f compose.prod.yaml -f compose.ci.yaml up -d --force-recreate --no-deps app
           for i in $(seq 1 30); do
             if [ "$(starts)" = "2" ] && curl -fsk https://localhost/actuator/health > /dev/null; then
               echo "앱 컨테이너를 새로 만든 뒤에도 그 전 앱의 로그가 남아 있다(시작 기록 2번)"
@@ -135,4 +136,4 @@ jobs:
           echo "60초 안에 시작 기록 2번이 보이지 않았다(지금 $(starts)번)"; exit 1
       - name: 실패하면 로그 보기
         if: failure()
-        run: docker compose -f compose.prod.yaml logs
+        run: docker compose -f compose.prod.yaml -f compose.ci.yaml logs
