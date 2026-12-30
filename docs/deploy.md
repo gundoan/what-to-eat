@@ -3,11 +3,12 @@
 AWS 서버(EC2) 한 대에 Docker Compose로 앱, MySQL, Caddy를 띄운다. 처음 배포는 이 문서를 따라 직접 한다.
 
 - 1~6번(구성, 리허설, AWS 가입, 서버 만들기, 접속, 서버 준비)은 실제로 해 보고 적었다. 3~4번은 2026-11-29~30에, 5~6번은 2026-12-07에 했다.
+- 6번의 7)(로그를 journald에 남기기)은 나중에 더한 것으로, 2026-12-30에 운영 중인 서버에 적용해 보고 적었다.
 - 7번(도메인 연결과 띄우기)은 2026-12-09에 임시 주소로 먼저 띄워 보고, 2026-12-29에 도메인(votewhattoeat.com)으로 실제로 해 보고 고쳐 적었다.
 - 10번(서버가 멈추면 알림 받기)은 2026-12-29~30에 실제로 설정하고, 앱을 일부러 두 번 멈춰 보고 적었다.
 - 처음 배포에서 AWS 콘솔 작업은 사용자가, 서버 명령은 Claude가 실행했다(CLAUDE.md).
 - 어디까지 했는지는 맨 아래 [처음 배포 기록](#처음-배포-기록)에 적는다. 쉬었다가 다시 시작할 때 여기부터 본다.
-- 고른 이유는 [기술 결정 62~67번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy), [87번](decisions.md#87-도메인-연결-votewhattoeatcom-cloudflare는-dns만), [89번](decisions.md#89-서버가-멈추면-알림-받기-uptimerobot-무료로-밖에서-확인)에 있다.
+- 고른 이유는 [기술 결정 62~67번](decisions.md#62-배포-구성-서버-한-대에-이미지-하나와-caddy), [87번](decisions.md#87-도메인-연결-votewhattoeatcom-cloudflare는-dns만), [89번](decisions.md#89-서버가-멈추면-알림-받기-uptimerobot-무료로-밖에서-확인), [90번](decisions.md#90-로그-남기기-컨테이너-로그를-서버의-journald에-4주-동안)에 있다.
 
 ## 1. 구성
 
@@ -286,13 +287,18 @@ journalctl -u systemd-journald -n 3 --no-pager    # "max 1.0G"가 보이면 새 
 sed -i 's|^# LOG_DRIVER=journald|LOG_DRIVER=journald|' .env
 grep -q '^LOG_DRIVER=journald' .env || printf '\nLOG_DRIVER=journald\n' >> .env
 grep '^LOG_DRIVER=' .env                          # 이 줄만 본다(비밀번호 줄은 화면에 띄우지 않는다)
-# 로그 설정이 바뀌어서 컨테이너 3개를 모두 새로 만든다. 그동안 응답하지 못한다
+# 로그 설정이 바뀌어서 컨테이너 3개를 모두 새로 만든다. 그동안 응답하지 못한다(2026-12-30에 약 56초)
 docker compose -f compose.prod.yaml up -d
 docker inspect -f '{{.Name}} {{.HostConfig.LogConfig.Type}}' $(docker compose -f compose.prod.yaml ps -q)   # 셋 다 journald
 ```
 
 - 로그 방식은 컨테이너를 만들 때 정해진다. 그래서 `.env`만 바꾸고 컨테이너를 새로 만들지 않으면 그대로 옛 방식(local이나 json-file)이다.
 - MySQL도 새로 만들어지지만 데이터는 볼륨(`mysql-data`)에, 인증서는 볼륨(`caddy-data`)에 있어서 그대로다.
+- 새 서버에서 5) 전에 할 때는 마지막 두 줄(`up -d`, `docker inspect`)을 건너뛴다. 5)에서 띄운 뒤 `docker inspect` 줄로 셋 다 journald인지 본다.
+- 이미 돌고 있는 서버에 할 때(2026-12-30에 운영 서버에 한 것)
+  - 진행 중인 방이 없을 때 한다.
+  - 지금 컨테이너의 로그는 새로 만들 때 지워진다. 남기려면 그 전에 `docker logs --timestamps <컨테이너 이름> 2>&1 | systemd-cat -t <붙일 이름>`으로 journald에 옮긴다.
+  - `up -d`가 MySQL부터 새로 만드는 동안 예전 앱이 DB 없이 남아 30초 동안 꺼지지 못해서, 예상(30~45초)보다 긴 약 56초 동안 응답하지 못했다([결정 90번](decisions.md#90-로그-남기기-컨테이너-로그를-서버의-journald에-4주-동안)의 결과). 다음에는 `up -d` 전에 `docker compose -f compose.prod.yaml stop`으로 먼저 꺼 본다(아직 해 보지 않았다).
 - 지난 로그를 보는 명령은 9번에 있다.
 
 ## 7. 도메인 연결과 띄우기
