@@ -28,6 +28,7 @@ AWS 서버(EC2) 한 대에 Docker Compose로 앱, MySQL, Caddy를 띄운다. 처
 | `.dockerignore` | 이미지에 보낼 파일 고르기(`.env` 같은 비밀 정보는 빠진다) |
 | `compose.prod.yaml` | 앱, MySQL, Caddy를 함께 띄우는 설정 |
 | `deploy/Caddyfile` | HTTPS와 앱 연결, 압축 설정 |
+| `deploy/journald.conf` | 서버의 시스템 로그(journald) 보관 기간과 용량. 컨테이너 로그도 여기에 남긴다(6번의 7)) |
 | `.env` (깃에 없음) | 비밀번호와 도메인. 서버에서 직접 만든다 |
 
 ## 2. 내 컴퓨터에서 리허설
@@ -271,6 +272,29 @@ curl -sk https://localhost/actuator/health            # {"status":"UP"}
 - 다음에 다시 빌드할 때(8번)는 쌓아 둔 크레딧을 쓴다. 첫 빌드가 2분쯤이라, 시간당 쌓이는 크레딧(24)으로 충분하다.
 - 2026-12-08에 바꿨다. 서버를 끄지 않아도 바로 바뀌었다.
 
+**7) 로그를 서버의 시스템 로그(journald)에 남기기**([결정 90번](decisions.md#90-로그-남기기-컨테이너-로그를-서버의-journald에-4주-동안)): Docker는 컨테이너를 지울 때 그 로그도 지운다. 배포할 때마다 앱 컨테이너를 새로 만들어서, 그대로 두면 배포 전 로그가 사라진다. journald에 남기면 컨테이너를 다시 만들어도, 서버를 다시 켜도 4주 동안 남는다. 새 서버라면 5) 전에 해 두면 컨테이너를 한 번 덜 만든다.
+
+```bash
+cd ~/what-to-eat
+# 보관 기간 4주, 최대 1GB(설정 파일의 설명 참고). journald만 다시 켜고, 사이트는 멈추지 않는다
+sudo mkdir -p /etc/systemd/journald.conf.d
+sudo cp deploy/journald.conf /etc/systemd/journald.conf.d/what-to-eat.conf
+sudo systemctl restart systemd-journald
+journalctl -u systemd-journald -n 3 --no-pager    # "max 1.0G"가 보이면 새 설정을 읽은 것이다
+
+# 컨테이너 로그를 journald로 보낸다. .env.example에서 만든 .env라면 주석을 풀고, 그 전에 만든 .env라면 줄을 더한다
+sed -i 's|^# LOG_DRIVER=journald|LOG_DRIVER=journald|' .env
+grep -q '^LOG_DRIVER=journald' .env || printf '\nLOG_DRIVER=journald\n' >> .env
+grep '^LOG_DRIVER=' .env                          # 이 줄만 본다(비밀번호 줄은 화면에 띄우지 않는다)
+# 로그 설정이 바뀌어서 컨테이너 3개를 모두 새로 만든다. 그동안 응답하지 못한다
+docker compose -f compose.prod.yaml up -d
+docker inspect -f '{{.Name}} {{.HostConfig.LogConfig.Type}}' $(docker compose -f compose.prod.yaml ps -q)   # 셋 다 journald
+```
+
+- 로그 방식은 컨테이너를 만들 때 정해진다. 그래서 `.env`만 바꾸고 컨테이너를 새로 만들지 않으면 그대로 옛 방식(local이나 json-file)이다.
+- MySQL도 새로 만들어지지만 데이터는 볼륨(`mysql-data`)에, 인증서는 볼륨(`caddy-data`)에 있어서 그대로다.
+- 지난 로그를 보는 명령은 9번에 있다.
+
 ## 7. 도메인 연결과 띄우기
 
 2026-12-29에 이 순서대로 했다. 도메인은 Cloudflare에서 산 votewhattoeat.com이다. 이름과 연결 방법을 고른 이유는 [결정 87번](decisions.md#87-도메인-연결-votewhattoeatcom-cloudflare는-dns만)에 있다.
@@ -338,6 +362,7 @@ docker compose -f compose.prod.yaml up -d --build
 
   새로 만드는 동안 HTTPS가 끊긴다. 방 화면이 열려 있으면 옛 Caddy가 그 연결이 끝나기를 기다리다가 10초 뒤 Docker에 강제로 꺼져서, 2026-12-28 운영 서버에서는 10.95초 동안 응답하지 못했다([85번](decisions.md#85-caddy가-요청-본문을-받아-둔-뒤-앱에-넘기기-84번에서-찾은-스레드-붙잡기)). 열려 있던 방 화면은 끊긴 뒤 스스로 다시 연결한다. 인증서는 볼륨(`caddy-data`)에 있어서 다시 받지 않는다.
 - 배포로 끊기는 시간(위의 10~15초)은 UptimeRobot이 멈춘 것을 다시 확인하는 시간(약 47초)보다 짧아서, 배포 때문에 멈춤 알림([10번](#10-서버가-멈추면-알림-받기))이 올 일은 거의 없다. 더 오래 끊기는 배포(예: 2026-12-21의 약 60초)에서는 멈춤 알림이 올 수 있고, 5분쯤 뒤 다시 됨 알림이 따라온다. 배포 때문이면 따로 할 일은 없다.
+- 배포해도 로그는 남는다. 컨테이너 로그는 서버의 journald에 4주 동안 남아서(6번의 7)), 새로 만들기 전 앱의 로그도 9번의 `journalctl`로 본다.
 - 나중에는 main에 머지하면 자동으로 배포되게 바꾼다(CI/CD).
 
 ## 9. 자주 쓰는 명령
@@ -356,6 +381,20 @@ free -h                                             # 서버 전체 메모리와
 df -h                                               # 디스크
 docker system prune                                 # 안 쓰는 이미지와 빌드 캐시 지우기(디스크가 찰 때)
 ```
+
+**지난 로그 보기**: 위의 `logs`는 지금 컨테이너의 로그만 보여 준다. 배포나 다시 만들기 전의 로그까지 보려면 서버의 journald에서 본다(6번의 7)). 4주 동안 남는다.
+
+```bash
+TZ=Asia/Seoul journalctl CONTAINER_NAME=what-to-eat-prod-app-1 --since "2026-12-30 09:00" -o cat --no-pager   # 앱 로그(한국 시간 9시부터)
+journalctl CONTAINER_NAME=what-to-eat-prod-app-1 --since "7 days ago" -o cat --no-pager | grep "오래된 방"    # 지난 7일의 방 정리 기록
+TZ=Asia/Seoul journalctl -k --since "1 day ago" --no-pager | grep -i "out of memory"   # 커널이 메모리 한도를 넘은 컨테이너를 끈 기록
+journalctl --disk-usage                                # 로그가 차지하는 용량(최대 1GB)
+```
+
+- Caddy는 `what-to-eat-prod-caddy-1`, MySQL은 `what-to-eat-prod-mysql-1`로 바꿔 쓴다. 새로 만들어도 컨테이너 이름이 같아서, 그 전 컨테이너의 로그가 이어서 나온다.
+- `TZ=Asia/Seoul`을 앞에 붙이면 `--since`에 적은 시각과 화면의 시각이 한국 시간이다. 서버는 UTC로 돈다.
+- `-o cat`은 로그 내용만 보여 준다. 앱 로그 줄에는 한국 시간이 적혀 있다.
+- 같은 로그가 `/var/log/syslog`에도 복사된다. 그쪽도 약 4주 남는다.
 
 **사용 통계 보기**: 지운 방의 숫자 요약과 아직 있는 방을 합쳐서 본다([86번](decisions.md#86-사용-통계-방을-지우기-전에-숫자-요약만-남기기)). 읽기만 한다.
 
@@ -426,6 +465,7 @@ UptimeRobot(무료)이 서버 밖에서 5분마다 상태 확인 주소를 불�
    cd ~/what-to-eat
    docker compose -f compose.prod.yaml ps                    # 모두 running인지. STATUS의 시간이 짧으면 최근에 다시 켜진 것이다
    docker compose -f compose.prod.yaml logs --tail 100 app   # 앱의 마지막 로그
+   journalctl CONTAINER_NAME=what-to-eat-prod-app-1 --since "1 hour ago" -o cat --no-pager | tail -n 100   # 그사이 앱을 새로 만들었어도 그 전 로그까지(9번)
    free -h                                                   # 서버 메모리
    ```
 
