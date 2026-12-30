@@ -90,6 +90,21 @@ jobs:
               if service.get("memswap_limit") != service["mem_limit"]:
                   raise SystemExit(f"{label} 스왑을 쓰면 안 된다(memswap_limit을 mem_limit과 같게 둔다)")
           EOF
+      # CI는 compose.ci.yaml로 Caddy의 포트를 127.0.0.1로 바꿔서 띄우므로(결정 91번), 배포 서버의 포트 설정은 띄워서는 확인되지 않는다.
+      # 그래서 compose.prod.yaml의 Caddy가 모든 주소에서 80(HTTPS로 넘기기)과 443(HTTPS)을 받는지 설정으로 따로 본다.
+      # 127.0.0.1을 compose.prod.yaml에 잘못 옮겨 적으면, 배포 서버에 밖에서 접속할 수 없게 된다.
+      - name: 배포 서버의 Caddy 포트 확인
+        run: |
+          python3 - <<'EOF'
+          import json
+
+          ports = json.load(open("/tmp/compose.json"))["services"]["caddy"]["ports"]
+          everywhere = {(p["published"], p["protocol"]) for p in ports if not p.get("host_ip")}
+          print(f"모든 주소에서 받는 Caddy 포트: {sorted(everywhere)}")
+          for port in ("80", "443"):
+              if (port, "tcp") not in everywhere:
+                  raise SystemExit(f"배포 서버의 Caddy가 모든 주소에서 {port}번(TCP)을 받지 않는다")
+          EOF
       # GitHub 실행 서버 중 일부는 GitHub의 프로그램(outbound-proxy)이 127.0.0.2:443을 먼저 쓰고 있다(결정 91번).
       # 띄우기 전에 80, 443 포트를 쓰는 프로그램을 남겨서, 이번 실행 서버가 그런 서버였는지 기록에서 본다.
       - name: 80, 443 포트를 쓰는 프로그램 기록
