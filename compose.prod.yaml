@@ -13,12 +13,12 @@
 # 로컬 개발용 compose.yaml과 프로젝트 이름을 다르게 해서, 컨테이너와 데이터 볼륨이 섞이지 않게 한다.
 name: what-to-eat-prod
 
-# 로그 파일이 디스크를 다 채우지 않게, 컨테이너마다 10MB짜리 3개까지만 남긴다.
+# 로그를 남기는 곳(결정 90번). 배포 서버는 .env에 LOG_DRIVER=journald를 넣어, 서버의 시스템 로그(journald)에 남긴다.
+# 그러면 배포로 컨테이너를 다시 만들어도 로그가 지워지지 않는다. 보관 기간(4주)과 용량(1GB)은 deploy/journald.conf에서 정한다.
+# 값이 없으면(내 컴퓨터 리허설) Docker의 local 방식이다. 컨테이너마다 약 100MB까지만 남기고, 컨테이너를 지우면 같이 지워진다.
+# 여기에 journald를 박아 두지 않는 이유: 내 컴퓨터의 Docker Desktop은 journald를 쓰지 못해서 리허설이 뜨지 않는다.
 x-logging: &logging
-  driver: json-file
-  options:
-    max-size: 10m
-    max-file: "3"
+  driver: ${LOG_DRIVER:-local}
 
 services:
   app:
