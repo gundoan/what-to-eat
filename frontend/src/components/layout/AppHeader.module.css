@@ -5,10 +5,13 @@
   gap: var(--space-3);
 }
 
+/* 아이콘과 이름을 묶은 첫 화면 링크. 링크지만 밑줄 없이 글자색도 그대로 둔다 */
 .brand {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
 }
 
 .icon {
